@@ -32,7 +32,7 @@ export function PlanNote({ note, top }: { note: Direction | Targets; top?: React
       </dl>
       {top}
       {warnings.length > 0 ? (
-        <ul className="flex flex-col gap-0.5 text-amber-900 text-xs" data-testid="plan-warnings">
+        <ul className="flex flex-col gap-0.5 text-amber-200 text-xs" data-testid="plan-warnings">
           {warnings.map((warning) => (
             <li key={warning.field}>Warning: {warningText(warning)}</li>
           ))}

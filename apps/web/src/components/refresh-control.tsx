@@ -97,7 +97,7 @@ export function RefreshControl({ loadedAt }: { loadedAt: string | null }) {
       {failure ? (
         <p
           role="alert"
-          className="basis-full border-amber-300 border-t bg-amber-100 px-3 py-2 text-amber-900 text-sm"
+          className="basis-full border-amber-800 border-t bg-amber-950 px-3 py-2 text-amber-200 text-sm"
           data-testid="refresh-failed"
         >
           {failureText(failure)}{" "}

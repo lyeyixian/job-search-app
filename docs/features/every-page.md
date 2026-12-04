@@ -1,7 +1,8 @@
 # Every page
 
 Some things are true on each page of the app, whichever feature you use. You get to each feature
-from a menu, you need no sign-in, each page works on a phone, and the app only reads the vault.
+from a menu, you need no sign-in, each page works on a phone, each page has dark colours, and
+the app only reads the vault.
 The other feature files do not repeat these criteria.
 
 **As** the person who runs this job search,
@@ -65,6 +66,13 @@ The other feature files do not repeat these criteria.
 - **When** I open a bookmark of the page
 - **Then** I see the page with the same choices
 
+### 9. Read each page in dark colours
+
+- **Given** my device is set to light colours or to dark colours
+- **When** I open a page of the app
+- **Then** the page shows light text on a dark background
+- **And** the page has no control to change to light colours
+
 ## Assumptions
 
 - You are the only user of the app.
@@ -78,6 +86,8 @@ The other feature files do not repeat these criteria.
 - **No sign-in.** Only your own devices can reach the app, so a sign-in adds a step and no safety.
   You chose this on 13 Nov 2026.
 - **Each page works on a phone.** You asked for this on 13 Nov 2026.
+- **Dark colours only.** The app has one dark theme, with no light theme and no control to change
+  it. You chose this on 4 Dec 2026.
 - **Not in this version:** the journal, the general resumes, a search across all notes, and all
   changes to notes or statuses.
 - **Later versions.** You want to start a sweep from the app, find companies that are not on the

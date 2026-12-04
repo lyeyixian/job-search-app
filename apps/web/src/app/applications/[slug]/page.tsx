@@ -154,7 +154,7 @@ async function ApplicationData({ params }: Pick<PageProps<"/applications/[slug]"
       </div>
       <Facts application={application} />
       {warnings.length > 0 ? (
-        <ul className="flex flex-col gap-0.5 text-amber-900 text-xs" data-testid="application-warnings">
+        <ul className="flex flex-col gap-0.5 text-amber-200 text-xs" data-testid="application-warnings">
           {warnings.map((warning) => (
             <li key={warning.field}>Warning: {warningText(warning)}</li>
           ))}

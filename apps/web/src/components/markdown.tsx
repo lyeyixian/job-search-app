@@ -73,7 +73,7 @@ export function RevisitMark({ note }: { note?: string | undefined }) {
     <mark
       data-testid="revisit-mark"
       title="This text waits for an update"
-      className="box-decoration-clone rounded-md bg-amber-100 px-1.5 py-0.5 font-medium text-amber-900 text-xs"
+      className="box-decoration-clone rounded-md bg-amber-950 px-1.5 py-0.5 font-medium text-amber-200 text-xs"
     >
       Revisit{note ? `: ${note}` : ""}
     </mark>
