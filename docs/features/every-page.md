@@ -86,8 +86,8 @@ The other feature files do not repeat these criteria.
 - **No sign-in.** Only your own devices can reach the app, so a sign-in adds a step and no safety.
   You chose this on 13 Nov 2026.
 - **Each page works on a phone.** You asked for this on 13 Nov 2026.
-- **Dark colours only.** The app has one dark theme, with no light theme and no control to change
-  it. You chose this on 4 Dec 2026.
+- **Dark colours only.** The app has one dark theme, the Macchiato flavour of Catppuccin, with no
+  light theme and no control to change it. You chose this on 4 Dec 2026.
 - **Not in this version:** the journal, the general resumes, a search across all notes, and all
   changes to notes or statuses.
 - **Later versions.** You want to start a sweep from the app, find companies that are not on the

@@ -25,7 +25,7 @@ export function ReviewReminder({ updated }: { updated: string }) {
   return (
     <p
       role="status"
-      className="rounded-md border border-amber-800 bg-amber-950 px-3 py-2 text-amber-200 text-sm"
+      className="rounded-md border border-ctp-yellow/50 bg-ctp-yellow/20 px-3 py-2 text-ctp-yellow text-sm"
       data-testid="review-due"
     >
       The direction is due for a review. Its last update is more than three months ago.

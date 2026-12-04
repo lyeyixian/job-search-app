@@ -42,7 +42,7 @@ export function ApplicationCard({ application }: { application: ApplicationSumma
           </Badge>
         </div>
         {warnings.length > 0 ? (
-          <ul className="flex flex-col gap-0.5 text-amber-200 text-xs" data-testid="card-warnings">
+          <ul className="flex flex-col gap-0.5 text-ctp-yellow text-xs" data-testid="card-warnings">
             {warnings.map((warning) => (
               <li key={warning.field}>Warning: {warningText(warning)}</li>
             ))}

@@ -12,14 +12,14 @@ export const metadata: Metadata = {
 // The app has dark colours only, so the browser draws its own parts, such as scroll bars, in dark too.
 export const viewport: Viewport = {
   colorScheme: "dark",
-  themeColor: "#0a0a0a",
+  themeColor: "#24273a",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col font-sans">
-        <header className="border-b">
+        <header className="border-b bg-card">
           <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between px-2 sm:px-4">
             <SiteMenu />
             {/* The time is read on each request, so it comes in after the menu. */}
