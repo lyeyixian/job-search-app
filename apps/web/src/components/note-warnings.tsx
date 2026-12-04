@@ -10,7 +10,7 @@ export function NoteWarnings({
 }) {
   if (warnings.length === 0) return null;
   return (
-    <ul className="flex flex-col gap-0.5 text-amber-200 text-xs" data-testid={testId}>
+    <ul className="flex flex-col gap-0.5 text-ctp-yellow text-xs" data-testid={testId}>
       {warnings.map((warning) => (
         <li key={warning.field}>Warning: {warningText(warning)}</li>
       ))}

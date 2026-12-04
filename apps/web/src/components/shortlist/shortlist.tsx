@@ -82,7 +82,7 @@ function Row({ listing, first }: { listing: ShortlistListing; first: boolean }) 
         <Promotion application={application} />
       </p>
       {warnings.length > 0 ? (
-        <ul className="col-span-full flex flex-col gap-0.5 text-amber-200 text-xs" data-testid="row-warnings">
+        <ul className="col-span-full flex flex-col gap-0.5 text-ctp-yellow text-xs" data-testid="row-warnings">
           {warnings.map((warning) => (
             <li key={warning.field}>Warning: {warningText(warning)}</li>
           ))}

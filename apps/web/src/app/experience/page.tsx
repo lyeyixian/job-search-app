@@ -58,7 +58,7 @@ function Project({ project }: { project: ProjectSummary }) {
         </span>
         <span data-testid="project-resume">
           {onProfile ? (
-            <Badge variant="outline" className="border-transparent bg-emerald-950 text-emerald-200">
+            <Badge variant="outline" className="border-transparent bg-ctp-green/20 text-ctp-green">
               For a resume
             </Badge>
           ) : (

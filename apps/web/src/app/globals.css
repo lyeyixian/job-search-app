@@ -15,28 +15,36 @@
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-ring: var(--ring);
+  --color-link: var(--link);
+  /* The accent colours of Catppuccin Macchiato, for badges and warnings. */
+  --color-ctp-green: #a6da95;
+  --color-ctp-yellow: #eed49f;
+  --color-ctp-red: #ed8796;
+  --color-ctp-sky: #91d7e3;
+  --color-ctp-mauve: #c6a0f6;
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 }
 
 :root {
-  /* The app has dark colours only. */
+  /* The app has dark colours only: the Macchiato flavour of Catppuccin, https://catppuccin.com/palette. */
   color-scheme: dark;
   --radius: 0.625rem;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --ring: oklch(0.556 0 0);
+  --background: #24273a; /* base */
+  --foreground: #cad3f5; /* text */
+  --card: #1e2030; /* mantle */
+  --card-foreground: #cad3f5;
+  --primary: #c6a0f6; /* mauve */
+  --primary-foreground: #181926; /* crust */
+  --secondary: #363a4f; /* surface0 */
+  --secondary-foreground: #cad3f5;
+  --muted: #181926; /* crust */
+  --muted-foreground: #a5adcb; /* subtext0 */
+  --destructive: #ed8796; /* red */
+  --border: #363a4f; /* surface0 */
+  --ring: #b7bdf8; /* lavender */
+  --link: #8aadf4; /* blue */
 }
 
 @layer base {
@@ -45,6 +53,12 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* A link in text is blue. Menus and cards keep the colour of their text. */
+  a.underline,
+  .note-text a,
+  .note-text-inline a {
+    @apply text-link;
   }
 }
 
@@ -95,13 +109,13 @@
   /* The achievement that a link names stands out for a moment. */
   .note-text h3[data-highlight] {
     animation: achievement-target 2.5s ease-out;
-    @apply outline-2 outline-amber-400 outline-offset-4;
+    @apply outline-2 outline-ctp-yellow outline-offset-4;
   }
 }
 
 @keyframes achievement-target {
   from {
-    background-color: var(--color-amber-900);
+    background-color: color-mix(in srgb, var(--color-ctp-yellow) 30%, transparent);
   }
   to {
     background-color: transparent;
