@@ -36,8 +36,8 @@ export const TRIAGE_LABEL = {
 } as const;
 
 export const TRIAGE_STYLE = {
-  shortlist: "border-transparent bg-emerald-100 text-emerald-900",
-  maybe: "border-transparent bg-amber-100 text-amber-900",
+  shortlist: "border-transparent bg-emerald-950 text-emerald-200",
+  maybe: "border-transparent bg-amber-950 text-amber-200",
   reject: "border-transparent bg-secondary text-muted-foreground",
 } as const;
 
@@ -69,14 +69,14 @@ export const FINISHED_STATUSES = ["accepted", "rejected", "dropped"] as const sa
 /** The colours of a verdict badge and a direction badge. */
 export const VERDICT_STYLE = {
   "strong-fit": "border-transparent bg-emerald-700 text-white",
-  "good-fit": "border-transparent bg-emerald-100 text-emerald-900",
-  stretch: "border-transparent bg-amber-100 text-amber-900",
+  "good-fit": "border-transparent bg-emerald-950 text-emerald-200",
+  stretch: "border-transparent bg-amber-950 text-amber-200",
   skip: "border-transparent bg-secondary text-muted-foreground",
 } as const;
 
 export const DIRECTION_STYLE = {
   aligned: "text-foreground",
-  caution: "border-amber-500 text-amber-900",
+  caution: "border-amber-500 text-amber-200",
   conflict: "border-destructive text-destructive",
 } as const;
 

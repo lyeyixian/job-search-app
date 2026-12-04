@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { SiteMenu } from "@/components/site-menu";
 import { VaultStatus } from "@/components/vault-status";
@@ -7,6 +7,12 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Job search", template: "%s · Job search" },
   description: "Shows a private markdown vault in a browser.",
+};
+
+// The app has dark colours only, so the browser draws its own parts, such as scroll bars, in dark too.
+export const viewport: Viewport = {
+  colorScheme: "dark",
+  themeColor: "#0a0a0a",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

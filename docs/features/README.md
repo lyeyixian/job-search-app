@@ -9,8 +9,8 @@ and triage.
 
 ## Features
 
-- [Every page](every-page.md). Use each page in the same way: the menu, no sign-in, the phone, and
-  how fresh the data is.
+- [Every page](every-page.md). Use each page in the same way: the menu, no sign-in, the phone, the
+  dark colours, and how fresh the data is.
 - [Application board](application-board.md). See all the applications, grouped by status.
 - [Application page](application-page.md). Read one application: the posting, the fit analysis and
   the tailored resume.

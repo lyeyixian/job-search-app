@@ -9,17 +9,17 @@ const GRADE_LABEL = { met: "Met", partial: "Partial", gap: "Gap" } as const;
 
 // Each grade has its own colour, its own mark and its own word, so colour is not the only sign.
 const GRADE_STYLE = {
-  met: "border-transparent bg-emerald-100 text-emerald-900",
-  partial: "border-transparent bg-amber-100 text-amber-900",
-  gap: "border-transparent bg-red-100 text-red-900",
+  met: "border-transparent bg-emerald-950 text-emerald-200",
+  partial: "border-transparent bg-amber-950 text-amber-200",
+  gap: "border-transparent bg-red-950 text-red-200",
 } as const;
 const GRADE_MARK = { met: "✓", partial: "◐", gap: "✕" } as const;
 
 const KIND_LABEL = { "must-have": "Must-have", "nice-to-have": "Nice-to-have" } as const;
 const ACTION_LABEL = { positioning: "Positioning", learning: "Learning" } as const;
 const ACTION_STYLE = {
-  positioning: "border-transparent bg-sky-100 text-sky-900",
-  learning: "border-transparent bg-violet-100 text-violet-900",
+  positioning: "border-transparent bg-sky-950 text-sky-200",
+  learning: "border-transparent bg-violet-950 text-violet-200",
 } as const;
 
 function GradeBadge({ grade }: { grade: Requirement["grade"] }) {

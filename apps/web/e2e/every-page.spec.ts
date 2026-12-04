@@ -285,3 +285,36 @@ test("every-page 8: my choices stay with the page", async ({ page, context }) =>
     });
   }
 });
+
+test("every-page 9: read each page in dark colours", async ({ browser }) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    await test.step(`the device is set to ${colorScheme} colours`, async () => {
+      const context = await browser.newContext({ colorScheme });
+      const page = await context.newPage();
+      for (const address of ["/applications", "/shortlist", "/experience", "/search"]) {
+        await page.goto(address);
+        const colours = await page.evaluate(() => {
+          // The browser gives each colour in its own format, so a 1 by 1 canvas turns it into RGB.
+          const canvas = document.createElement("canvas");
+          canvas.width = 1;
+          canvas.height = 1;
+          const context2d = canvas.getContext("2d") as CanvasRenderingContext2D;
+          const lightness = (colour: string) => {
+            context2d.clearRect(0, 0, 1, 1);
+            context2d.fillStyle = colour;
+            context2d.fillRect(0, 0, 1, 1);
+            const [r, g, b] = context2d.getImageData(0, 0, 1, 1).data;
+            return (r + g + b) / 3;
+          };
+          const style = getComputedStyle(document.body);
+          return { background: lightness(style.backgroundColor), text: lightness(style.color) };
+        });
+        expect(colours.background, `the background of ${address}`).toBeLessThan(64);
+        expect(colours.text, `the text of ${address}`).toBeGreaterThan(192);
+      }
+      await expect(page.getByRole("button", { name: /theme|light|dark/i })).toHaveCount(0);
+      await expect(page.getByRole("switch", { name: /theme|light|dark/i })).toHaveCount(0);
+      await context.close();
+    });
+  }
+});
