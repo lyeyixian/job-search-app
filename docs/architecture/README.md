@@ -106,6 +106,8 @@ notes that follow the vault's schema.
 Each step gets its own design and its own decision records before work starts.
 
 1. The read-only app. This folder.
-2. Run a scan from the app. Scan data moves to SQLite.
-3. Find companies outside the watchlist.
-4. Edit from the app. The posting, the fit analysis and the status move to the database.
+2. Edit from the app. The first edit is a change of status on the application board. The owner
+   chose this order on 5 Dec 2026, because the edit step sets how the app writes to the vault,
+   and the scan step uses the same path.
+3. Run a scan from the app.
+4. Find companies outside the watchlist.
