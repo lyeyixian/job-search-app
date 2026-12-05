@@ -26,3 +26,4 @@ file that replaces it.
 | [0019](0019-a-worker-runs-the-vault-skills-on-request.md) | A worker container runs the vault skills on request | Accepted |
 | [0020](0020-the-worker-uses-an-anthropic-api-key.md) | The worker uses an Anthropic API key | Accepted |
 | [0021](0021-jobs-start-from-the-app-or-the-mac.md) | Jobs start from the app or the owner's Mac | Accepted |
+| [0022](0022-the-worker-has-no-browser.md) | The worker has no browser | Accepted |
