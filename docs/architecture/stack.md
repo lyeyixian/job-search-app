@@ -48,4 +48,6 @@ version, with TypeScript 7, Node 26 and pnpm 12.
 | Registry | GitHub Container Registry | Holds the public images | [ADR-0005](../adr/0005-github-builds-the-image.md) |
 | Network | Tailscale, `tailscale serve` | Private HTTPS access | [ADR-0004](../adr/0004-docker-container.md) |
 
-Later steps add `better-sqlite3` for scan data and the Claude Agent SDK to start a scan.
+The edit step adds PostgreSQL with pgvector on the home server, see
+[ADR-0018](../adr/0018-postgres-with-pgvector-on-the-home-server.md). Later steps add the Claude
+Agent SDK to run the vault skills on the server.
