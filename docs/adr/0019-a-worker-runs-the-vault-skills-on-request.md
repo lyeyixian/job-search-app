@@ -22,7 +22,8 @@ starts. It has no schedule.
 ## Consequences
 
 - The app can start a scan and a fit analysis.
-- The worker image holds Claude Code, Chromium and git. The API image does not change.
+- The worker image holds Claude Code and git, with no browser
+  ([ADR-0022](0022-the-worker-has-no-browser.md)). The API image does not change.
 - The worker holds a second deploy key with write access. The key of the API stays read-only.
   This replaces the last consequence of [ADR-0003](0003-read-only-deploy-key.md).
 - A long or failed run does not stop the pages.
