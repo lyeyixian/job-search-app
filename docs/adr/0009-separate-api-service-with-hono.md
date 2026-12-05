@@ -28,6 +28,6 @@ Each runs in its own container.
   Next.js. The rule that Next.js must not cache a page across a Refresh still holds.
 - The API returns a note body as markdown with a table of its resolved links. Web renders it.
 - Only Web has a port on the host. Web forwards `/api/*` from the browser to the API.
-- The scan step later mounts Claude Code's login into the API container only.
+- The skills run in a worker container, not in the API. See [ADR-0019](0019-a-worker-runs-the-vault-skills-on-request.md).
 - FastAPI was the recommended option, for its built-in OpenAPI and its fit with Python tools.
   One language was preferred.
