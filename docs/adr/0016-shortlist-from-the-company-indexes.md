@@ -26,7 +26,9 @@ The name of a company is the heading of its index, without ` - listing index`. T
 listing is the label of the link in the `Listing` column. The status of a promoted listing comes
 from the application that the `Application` column names.
 
-The market scan stays as files in the vault. The index holds about 860 rows in memory.
+The market scan stays as files in the vault. The index holds about 860 rows in memory. Since
+[ADR-0017](0017-structured-data-in-a-database.md), the rows of the company indexes move to a
+database.
 
 ## Consequences
 
