@@ -16,4 +16,4 @@ The server holds an SSH key. The vault repo lists its public half as a deploy ke
 
 - The app code never handles a credential.
 - The key reads one repo and does not expire.
-- When editing arrives, the tailored resume is still a vault file, so the key then needs write access.
+- The key of the API stays read-only. The worker holds a second key with write access. See [ADR-0019](0019-a-worker-runs-the-vault-skills-on-request.md).
