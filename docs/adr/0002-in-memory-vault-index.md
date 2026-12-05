@@ -18,4 +18,4 @@ At start and on each Refresh, the app pulls the vault clone and parses every not
 - Pages render on each request. Next.js must not cache a page across a Refresh.
 - A new index replaces the old one in one step. If the pull or the parse fails, the old index stays and the page shows the error.
 - A note that breaks the schema stays in the index with a warning.
-- SQLite arrives with the scan step, designed then.
+- A database arrives with the edit step. See [ADR-0017](0017-structured-data-in-a-database.md).
