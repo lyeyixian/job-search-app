@@ -23,3 +23,4 @@ file that replaces it.
 | [0016](0016-shortlist-from-the-company-indexes.md) | The shortlist comes from the company indexes | Accepted |
 | [0017](0017-structured-data-in-a-database.md) | Structured data in a database, prose in the vault | Accepted |
 | [0018](0018-postgres-with-pgvector-on-the-home-server.md) | Postgres with pgvector on the home server | Accepted |
+| [0019](0019-a-worker-runs-the-vault-skills-on-request.md) | A worker container runs the vault skills on request | Accepted |
