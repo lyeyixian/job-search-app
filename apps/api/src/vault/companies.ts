@@ -10,6 +10,7 @@ import {
   type Promotion,
   type Triage,
 } from "./shortlist.js";
+import type { Notes } from "./structured.js";
 import { enumValue } from "./table.js";
 
 export const MODES = ["active", "watch"] as const;
@@ -177,10 +178,20 @@ function companyIndexes(index: VaultIndex): CompanyIndex[] {
     companies.push({
       slug,
       name: splitTitle(note.body).title?.replace(INDEX_TITLE, "").trim() || slug,
-      sweeps: sweepDays(note.body),
+      sweeps: index.structured.sweeps.get(slug) ?? [],
     });
   }
   return companies;
+}
+
+/** Reads the day of each sweep of each company index. The result goes to the database. */
+export function extractSweeps(notes: Notes): Map<string, string[]> {
+  const sweeps = new Map<string, string[]>();
+  for (const [path, note] of notes) {
+    const slug = COMPANY_INDEX.exec(path)?.[1];
+    if (slug) sweeps.set(slug, sweepDays(note.body));
+  }
+  return sweeps;
 }
 
 /**
