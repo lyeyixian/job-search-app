@@ -6,6 +6,7 @@ const DOCS = "https://github.com/lyeyixian/job-search-app/blob/main/docs/archite
 
 /** Each code has a row in docs/architecture/errors-and-logging.md. */
 export const problems = {
+  invalid_request: { status: 400, title: "Invalid request" },
   route_not_found: { status: 404, title: "Route not found" },
   note_not_found: { status: 404, title: "Note not found" },
   resume_not_found: { status: 404, title: "Resume not found" },

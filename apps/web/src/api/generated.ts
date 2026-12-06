@@ -531,6 +531,26 @@ export type Application = ApplicationSummary & ({
   backlinks: Backlink[];
 });
 
+export type StatusChangeStatus = typeof StatusChangeStatus[keyof typeof StatusChangeStatus];
+
+
+export const StatusChangeStatus = {
+  analyzed: 'analyzed',
+  applied: 'applied',
+  interviewing: 'interviewing',
+  offer: 'offer',
+  accepted: 'accepted',
+  rejected: 'rejected',
+  dropped: 'dropped',
+} as const;
+
+/**
+ * The new status of an application.
+ */
+export interface StatusChange {
+  status: StatusChangeStatus;
+}
+
 /**
  * `null` if the vault has no profile.
  * @nullable
@@ -1531,6 +1551,75 @@ export const getApplicationResume = async (slug: string, options?: Parameters<ty
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export type putApplicationStatusResponse200 = {
+  data: ApplicationSummary
+  status: 200
+}
+
+export type putApplicationStatusResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type putApplicationStatusResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type putApplicationStatusResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type putApplicationStatusResponseSuccess = (putApplicationStatusResponse200) & {
+  headers: Headers;
+};
+export type putApplicationStatusResponseError = (putApplicationStatusResponse400 | putApplicationStatusResponse404 | putApplicationStatusResponse503) & {
+  headers: Headers;
+};
+
+export type putApplicationStatusResponse = (putApplicationStatusResponseSuccess | putApplicationStatusResponseError)
+
+export const getPutApplicationStatusUrl = (slug: string,) => {
+
+
+
+
+  return `/api/applications/${slug}/status`
+}
+
+/**
+ * The database owns the status. A later Refresh does not change it back to the status in `posting.md`. See ADR-0027.
+ * @summary Set the status of an application
+ */
+export const putApplicationStatus = async (slug: string,
+    statusChange: StatusChange, options?: Parameters<typeof apiFetch>[1]): Promise<putApplicationStatusResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<putApplicationStatusResponse>(getPutApplicationStatusUrl(slug),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(statusChange)
   }
 );}
 

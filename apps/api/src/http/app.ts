@@ -1,6 +1,7 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { Scalar } from "@scalar/hono-api-reference";
 import { logger } from "../logger.js";
+import { handleMcpRequest } from "../mcp/server.js";
 import type { VaultStore } from "../vault/store.js";
 import { applicationRoutes } from "./applications.js";
 import { companyRoutes } from "./companies.js";
@@ -31,6 +32,8 @@ export function createApp(store: VaultStore) {
   app.route("/", shortlistRoutes(store));
   app.route("/", companyRoutes(store));
   app.route("/", planRoutes(store));
+  // The MCP server for Claude Code. It is not part of the OpenAPI document. See ADR-0026.
+  app.all("/mcp", (c) => handleMcpRequest(store, c.req.raw));
 
   app.doc31("/openapi.json", openApiInfo);
   app.get("/docs", Scalar({ url: "/api/openapi.json", pageTitle: "Job search API" }));

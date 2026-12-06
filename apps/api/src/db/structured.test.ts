@@ -54,6 +54,57 @@ describe("PostgresStructuredStore", () => {
   });
 });
 
+describe("the status of an application", () => {
+  let index: VaultIndex;
+  let store: PostgresStructuredStore;
+  beforeAll(async () => {
+    index = await loadVault(fixtureVault);
+    store = new PostgresStructuredStore(await testDatabase());
+  });
+
+  // Each test starts with no application in the database, so each file status is new.
+  async function fresh() {
+    await store.save({ ...index.structured, applications: new Map(), fitTables: new Map() });
+    await store.save(index.structured);
+  }
+
+  it("takes the status of a new application from the file", async () => {
+    await fresh();
+    const loaded = await store.load();
+    expect(loaded.applications.get("example-co-platform-engineer")?.fields.status).toBe("analyzed");
+  });
+
+  it("keeps a status that the app set when the files load again", async () => {
+    await fresh();
+    expect(await store.setStatus("example-co-platform-engineer", "applied")).toBe(true);
+    await store.save(index.structured);
+
+    const loaded = await store.load();
+    expect(loaded.applications.get("example-co-platform-engineer")?.fields.status).toBe("applied");
+  });
+
+  it("removes the warning of a wrong status in the file when the app sets a status", async () => {
+    await fresh();
+    const before = (await store.load()).applications.get("birchwood-labs-software-engineer");
+    expect(before?.warnings).toContainEqual({ field: "status", problem: "invalid" });
+
+    await store.setStatus("birchwood-labs-software-engineer", "interviewing");
+    expect((await store.load()).applications.get("birchwood-labs-software-engineer")?.warnings).not.toContainEqual(
+      expect.objectContaining({ field: "status" }),
+    );
+
+    await store.save(index.structured);
+    const after = (await store.load()).applications.get("birchwood-labs-software-engineer");
+    expect(after?.fields.status).toBe("interviewing");
+    expect(after?.warnings).not.toContainEqual(expect.objectContaining({ field: "status" }));
+  });
+
+  it("does not set a status for a slug that no application has", async () => {
+    await fresh();
+    expect(await store.setStatus("no-such-application", "applied")).toBe(false);
+  });
+});
+
 describe("VaultStore with a database", () => {
   it("shows the structured data that the database holds", async () => {
     const db = await testDatabase();
