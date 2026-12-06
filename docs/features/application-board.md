@@ -78,16 +78,23 @@ next, and you change the status of an application from its card.
 - **Then** its card is in the `analyzed` column
 - **And** the card has a warning that names the status
 
-### 10. Change the status from a card
+### 10. Drag a card to change its status
 
 - **Given** an application is on the board
-- **When** I open the status menu on its card and choose a different status
-- **Then** the card moves to the column of that status
+- **When** I drag its card to a different column
+- **Then** the card is in that column, and the application has the status of the column
 - **And** the counts of the two columns change
 - **When** I select **Refresh** or open the board again
 - **Then** the card is still in the column of the new status
 
-### 11. A change that the app cannot save
+### 11. Change the status from the menu of a card
+
+- **Given** an application is on the board, on a phone or on a computer
+- **When** I open the status menu on its card and choose a different status
+- **Then** the card moves to the column of that status
+- **And** I can choose `accepted`, `rejected` and `dropped`, which have no column
+
+### 12. A change that the app cannot save
 
 - **Given** the app cannot save a change
 - **When** I choose a different status for a card
@@ -100,7 +107,7 @@ next, and you change the status of an application from its card.
   to apply.
 - You change a status in the app or through Claude Code on your Mac. After the app has an
   application, a change to the status in `posting.md` does nothing.
-- The status menu also works on a phone. The board has no drag and drop.
+- On a phone you use the status menu. A drag across columns that you swipe to is hard to do.
 
 ## Decisions
 
@@ -110,5 +117,7 @@ next, and you change the status of an application from its card.
   `dropped` needs no more action from you.
 - **The status changes from the board.** This is the first change that the app makes. You chose
   this order on 5 Dec 2026.
+- **Drag and drop, with a menu too.** You chose drag and drop on 6 Dec 2026. The menu is for
+  the phone and for the finished statuses.
 - **The app owns the status.** A new application takes its status from `posting.md` one time.
   After that, only the app and Claude Code change it. You chose this on 6 Dec 2026.
