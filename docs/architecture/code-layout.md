@@ -14,6 +14,8 @@ Where each part of the code lives, and which folder may import which. See
 │   └── api/                 Hono service
 │       ├── src/
 │       │   ├── http/        routes, Zod schemas, OpenAPI
+│       │   ├── mcp/         the MCP server and its tools
+│       │   ├── service/     the changes and searches that http and mcp share
 │       │   ├── vault/       index store, sync, parser, schema check, link resolver, queries
 │       │   └── db/          Drizzle schema, Postgres structured store, test database
 │       └── drizzle/         SQL migrations that drizzle-kit writes
@@ -45,6 +47,8 @@ flowchart TB
 
     subgraph api["apps/api"]
         http["<b>http</b><br/>[Component: Hono]<br/><small>Routes and schemas</small>"]:::component
+        mcp["<b>mcp</b><br/>[Component: MCP SDK]<br/><small>The MCP tools</small>"]:::component
+        service["<b>service</b><br/>[Component: TypeScript]<br/><small>Shared changes and searches</small>"]:::component
         vault["<b>vault</b><br/>[Component: TypeScript]<br/><small>Index and queries</small>"]:::component
         dbmod["<b>db</b><br/>[Component: Drizzle ORM]<br/><small>Postgres store</small>"]:::component
     end
@@ -54,6 +58,10 @@ flowchart TB
     doc -. "types generated from" .-> client
     http -. "generates" .-> doc
     http -- "imports" --> vault
+    http -- "imports" --> mcp
+    http -- "imports" --> service
+    mcp -- "imports" --> service
+    service -- "imports" --> vault
     dbmod -- "imports types" --> vault
 
     classDef person fill:#1f6feb,stroke:#58a6ff,color:#ffffff,rx:8,ry:8
@@ -68,6 +76,9 @@ flowchart TB
 
 - `apps/web` and `apps/api` never import from each other.
 - `vault` never imports from `http`. It has no HTTP code and can be tested alone.
+- `service` imports only from `vault`. `http` and `mcp` call it for each change, so a rule about
+  a change is in one place.
+- `mcp` never imports from `http`. `http` imports `mcp` only to hand it `/api/mcp`.
 - `vault` never imports from `db`. The index store gets the database as a `StructuredStore`.
 - `db` imports types and value lists from `vault`, never from `http`.
 - Only `apps/web/src/api` talks to the API. Pages and components go through it.

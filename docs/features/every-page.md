@@ -19,7 +19,7 @@ The other feature files do not repeat these criteria.
 - **Then** I see a menu with Applications, Shortlist, Experience and Search
 - **And** I can go to each of them with one selection
 
-### 2. The app changes nothing
+### 2. The app never changes the vault
 
 - **Given** I use a feature of the app
 - **When** I select, filter or open something

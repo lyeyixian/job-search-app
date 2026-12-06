@@ -25,11 +25,14 @@ apps/web/e2e/application-board.spec.ts
 - The test title starts with the feature name and the criterion number.
 - The criteria in [Every page](../features/every-page.md) have their own spec file.
 - Each test runs at a desktop size and a phone size.
+- The tests that change a status are in `application-board-status.spec.ts`. They run in the
+  `desktop-writes` and `phone-writes` projects, after all other tests and one at a time, and
+  each test puts the status back. The other tests never see a changed status.
 - A criterion that cannot be tested in a browser says so in a skipped test with the reason.
 - The browser test of Refresh runs on the fixture vault, where Refresh does not pull. The API
   tests in `apps/api/src/vault/sync.test.ts` make a git repo and a clone of it in a temporary
   folder, and check that a Refresh shows a note that the repo got after the first load.
-- The browser test of "The app changes nothing" compares a hash of the fixture vault before and
+- The browser test of "The app never changes the vault" compares a hash of the fixture vault before and
   after it uses each feature.
 
 ## The fixture vault

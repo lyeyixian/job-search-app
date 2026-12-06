@@ -1,7 +1,8 @@
 # Job search app
 
 A web app that shows a private markdown vault in a browser: job applications, a market scan,
-experience notes and the plan of the search. Version one only reads the vault.
+experience notes and the plan of the search. The app never writes to the vault. The only data it
+changes is the status of an application, which the database owns.
 
 The app is two services in one repo. **Web** is a Next.js app that renders pages. **API** is a
 Hono service that owns the vault clone and serves a REST API.

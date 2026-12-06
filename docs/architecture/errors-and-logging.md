@@ -12,6 +12,9 @@ How a failure looks to the API, to the person, in the logs and in a trace. See
 | A link names a note or an achievement that does not exist | `200`, the link marked as missing | Text with a mark, not a link |
 | No note has that slug | `404` problem, code `note_not_found` | A not-found page |
 | No route matches the path | `404` problem, code `route_not_found` | A not-found page |
+| A request body does not match the API document | `400` problem, code `invalid_request` | The card goes back to its column, and "The status did not change." |
+| A change of status for a slug that no application has | `404` problem, code `note_not_found` | The card goes back, and a message that the application is no longer in the vault |
+| An MCP tool fails | A tool result with `isError`, and the problem code in its text | Claude Code tells the owner what failed |
 | An application has no resume | `404` problem, code `resume_not_found` | "No resume exists yet" |
 | Refresh cannot pull the vault | `502` problem, code `vault_pull_failed` | A banner with the error and the old time |
 | The API has no index yet | `503` problem, code `index_not_ready` | "The app is starting" |
@@ -94,6 +97,7 @@ Both services use the OpenTelemetry SDK.
 | API call | Web | One call from Web to the API |
 | Route | API | One endpoint, from the request to the response |
 | Query | API | One read of the vault index |
+| Change of status | API | `db.set_status` and the `db.load` after it, as child spans of the route |
 | Refresh | API | The pull, the parse and the swap, each as a child span |
 
 - Web starts the trace. The `traceparent` header carries it to the API.
