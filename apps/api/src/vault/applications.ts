@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { splitTitle } from "./experience.js";
-import { type FitAnalysis, parseFitAnalysis, splitPosting } from "./fit.js";
+import { type FitAnalysis, fitAnalysisFrom, parseFitTables, splitPosting } from "./fit.js";
 import type { VaultIndex } from "./load.js";
 import {
   type ApplicationFrontmatter,
@@ -15,6 +15,7 @@ import {
   type Verdict,
   type Warning,
 } from "./schema.js";
+import type { ApplicationRecord, FitTables, Notes } from "./structured.js";
 
 export type ApplicationSummary = ApplicationFrontmatter & {
   /** The name of the application's folder. */
@@ -56,18 +57,53 @@ function byFit(a: ApplicationSummary, b: ApplicationSummary): number {
 
 const resumePath = (slug: string) => `applications/${slug}/resume.pdf`;
 
-function summary(index: VaultIndex, slug: string, frontmatter: Record<string, unknown>): ApplicationSummary {
-  const { fields, warnings } = checkApplication(frontmatter);
-  return { slug, ...fields, hasResume: index.files.has(resumePath(slug)), warnings };
+function summary(index: VaultIndex, record: ApplicationRecord): ApplicationSummary {
+  const { company, title, region, status, captured, verdict, direction } = record.fields;
+  return {
+    slug: record.slug,
+    company,
+    title,
+    region,
+    status,
+    captured,
+    verdict,
+    direction,
+    hasResume: index.files.has(resumePath(record.slug)),
+    warnings: record.warnings,
+  };
 }
 
 function allApplications(index: VaultIndex): ApplicationSummary[] {
-  const applications: ApplicationSummary[] = [];
-  for (const [path, note] of index.notes) {
+  return [...index.structured.applications.values()].map((record) => summary(index, record)).sort(byFit);
+}
+
+/** Checks the frontmatter of each application. The result goes to the database. */
+export function extractApplications(notes: Notes): Map<string, ApplicationRecord> {
+  const records = new Map<string, ApplicationRecord>();
+  for (const [path, note] of notes) {
     const slug = POSTING.exec(path)?.[1];
-    if (slug) applications.push(summary(index, slug, note.frontmatter));
+    if (!slug) continue;
+    const base = checkApplication(note.frontmatter);
+    const detail = checkApplicationDetail(note.frontmatter);
+    records.set(slug, {
+      slug,
+      fields: { ...base.fields, ...detail.fields },
+      warnings: base.warnings,
+      detailWarnings: detail.warnings,
+    });
   }
-  return applications.sort(byFit);
+  return records;
+}
+
+/** Reads the tables of each fit analysis. The result goes to the database. */
+export function extractFitTables(notes: Notes): Map<string, FitTables> {
+  const tables = new Map<string, FitTables>();
+  for (const [path, note] of notes) {
+    const slug = POSTING.exec(path)?.[1];
+    const fit = slug ? splitPosting(note.body).fit : null;
+    if (slug && fit !== null) tables.set(slug, parseFitTables(fit));
+  }
+  return tables;
 }
 
 /** The listing that an application came from. */
@@ -94,13 +130,15 @@ export type ApplicationDetail = ApplicationSummary & {
 /** All that the vault holds about one application, or null if no application has the slug. */
 export function getApplication(index: VaultIndex, slug: string): ApplicationDetail | null {
   const note = index.notes.get(`applications/${slug}/posting.md`);
-  if (!note) return null;
+  const record = index.structured.applications.get(slug);
+  if (!note || !record) return null;
 
-  const base = summary(index, slug, note.frontmatter);
-  const { fields, warnings } = checkApplicationDetail(note.frontmatter);
+  const base = summary(index, record);
+  const fields = record.fields;
   const [company = "", listingSlug = ""] = fields["source-listing"]?.split("/") ?? [];
   const listing = index.notes.get(`search/market/${company}/${listingSlug}.md`);
   const { posting, fit } = splitPosting(note.body);
+  const tables = index.structured.fitTables.get(slug) ?? { requirements: [], gaps: [] };
 
   return {
     ...base,
@@ -117,8 +155,8 @@ export function getApplication(index: VaultIndex, slug: string): ApplicationDeta
         }
       : null,
     posting: splitTitle(posting).body,
-    fit: fit === null ? null : parseFitAnalysis(index, fit),
-    warnings: [...base.warnings, ...warnings],
+    fit: fit === null ? null : fitAnalysisFrom(index, fit, tables),
+    warnings: [...base.warnings, ...record.detailWarnings],
   };
 }
 

@@ -1,6 +1,7 @@
 import { splitTitle } from "./experience.js";
 import type { VaultIndex } from "./load.js";
-import { checkApplication, checkDay, type Status, type Warning } from "./schema.js";
+import { checkDay, type Status, type Warning } from "./schema.js";
+import type { IndexRecord, Notes } from "./structured.js";
 import { enumValue, table } from "./table.js";
 
 export const TRIAGES = ["shortlist", "maybe", "reject"] as const;
@@ -67,18 +68,24 @@ export const COMPANY_INDEX = /^search\/market\/([^/]+)\/index\.md$/;
 const LISTING_LINK = /\[\[([^\]|#]+)(?:\|([^\]]*))?\]\]/;
 export const INDEX_TITLE = /\s+-\s+listing index\s*$/i;
 
-function promotion(index: VaultIndex, cell: string | undefined): Promotion | null {
-  // The cell is the slug. Some rows write it as a link.
-  const slug = (LISTING_LINK.exec(cell ?? "")?.[1] ?? cell ?? "").replace(/`/g, "").trim();
+function promotion(index: VaultIndex, slug: string | null): Promotion | null {
   if (!slug) return null;
-  const note = index.notes.get(`applications/${slug}/posting.md`);
-  return { slug, found: Boolean(note), status: note ? checkApplication(note.frontmatter).fields.status : null };
+  const record = index.structured.applications.get(slug);
+  return { slug, found: Boolean(record), status: record?.fields.status ?? null };
 }
 
-/** Each row of the listing index of each company. A row with no link to a listing record is not a listing. */
-export function indexRows(index: VaultIndex): IndexRow[] {
-  const rows: IndexRow[] = [];
-  for (const [path, note] of index.notes) {
+/** The slug in an `Application` cell. Some rows write it as a link. */
+function applicationSlug(cell: string | undefined): string | null {
+  return (LISTING_LINK.exec(cell ?? "")?.[1] ?? cell ?? "").replace(/`/g, "").trim() || null;
+}
+
+/**
+ * Reads each row of the listing index of each company. A row with no link to a listing record is
+ * not a listing. The result goes to the database.
+ */
+export function extractIndexRows(notes: Notes): IndexRecord[] {
+  const rows: IndexRecord[] = [];
+  for (const [path, note] of notes) {
     const company = COMPANY_INDEX.exec(path)?.[1];
     if (!company) continue;
     const companyName = splitTitle(note.body).title?.replace(INDEX_TITLE, "").trim() || company;
@@ -99,12 +106,17 @@ export function indexRows(index: VaultIndex): IndexRow[] {
         firstSeen,
         lastSeen: checkDay(row.get("last seen")),
         state: enumValue(LISTING_STATES, row.get("state")),
-        application: promotion(index, row.get("application")),
+        application: applicationSlug(row.get("application")),
         warnings: firstSeen ? [] : [{ field: "First seen", problem: row.get("first seen") ? "invalid" : "missing" }],
       });
     }
   }
   return rows;
+}
+
+/** Each row of the listing index of each company, with the status of its application. */
+export function indexRows(index: VaultIndex): IndexRow[] {
+  return index.structured.indexRows.map((row) => ({ ...row, application: promotion(index, row.application) }));
 }
 
 /** Companies by name. In a company, the listing first seen most recently comes first. */

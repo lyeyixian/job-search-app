@@ -1,6 +1,10 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
+import { extractApplications, extractFitTables } from "./applications.js";
+import { extractSweeps } from "./companies.js";
 import { type Note, parseNote } from "./parser.js";
+import { extractIndexRows } from "./shortlist.js";
+import type { Notes, StructuredData } from "./structured.js";
 
 export type VaultIndex = {
   /** Every parsed note, keyed by its path from the vault root. */
@@ -11,7 +15,22 @@ export type VaultIndex = {
   loadedAt: Date;
   /** The commit of the vault clone that the index shows. `null` if the vault is not a git clone. */
   commit: string | null;
+  /**
+   * The structured data of the vault. `loadVault` reads it from the files. The store replaces it
+   * with the data that it saved to the database and read back.
+   */
+  structured: StructuredData;
 };
+
+/** Reads the structured data out of the notes. */
+export function extractStructured(notes: Notes): StructuredData {
+  return {
+    applications: extractApplications(notes),
+    fitTables: extractFitTables(notes),
+    indexRows: extractIndexRows(notes),
+    sweeps: extractSweeps(notes),
+  };
+}
 
 async function allFiles(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -39,5 +58,5 @@ export async function loadVault(vaultPath: string, commit: string | null = null)
       notes.set(path, parseNote(path, await readFile(file, "utf8")));
     }
   }
-  return { notes, files, loadedAt: new Date(), commit };
+  return { notes, files, loadedAt: new Date(), commit, structured: extractStructured(notes) };
 }

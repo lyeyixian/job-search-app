@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getCompanies, getCompany, getListing, watchlist } from "./companies.js";
-import { loadVault, type VaultIndex } from "./load.js";
+import { extractStructured, loadVault, type VaultIndex } from "./load.js";
 import { parseNote } from "./parser.js";
 
 const fixtureVault = fileURLToPath(new URL("../../../../fixtures/vault", import.meta.url));
@@ -13,11 +13,13 @@ beforeAll(async () => {
 
 /** An index that holds only the given notes. */
 function indexOf(notes: Record<string, string>): VaultIndex {
+  const parsed = new Map(Object.entries(notes).map(([path, source]) => [path, parseNote(path, source)]));
   return {
-    notes: new Map(Object.entries(notes).map(([path, source]) => [path, parseNote(path, source)])),
+    notes: parsed,
     files: new Set(Object.keys(notes)),
     loadedAt: new Date(),
     commit: null,
+    structured: extractStructured(parsed),
   };
 }
 

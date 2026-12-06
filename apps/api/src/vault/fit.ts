@@ -1,5 +1,6 @@
 import { findExperienceNote } from "./experience.js";
 import type { VaultIndex } from "./load.js";
+import type { FitTables, RequirementRecord } from "./structured.js";
 import { enumValue, table } from "./table.js";
 
 export const GRADES = ["met", "partial", "gap"] as const;
@@ -129,14 +130,19 @@ export function evidenceParts(index: VaultIndex, evidence: string): EvidencePart
   return parts;
 }
 
-function requirements(index: VaultIndex, section: string): Requirement[] {
+function requirementRecords(section: string): RequirementRecord[] {
   return table(section.split("\n")).map((row) => ({
     requirement: row.get("requirement") ?? "",
     ...kindOf(row.get("kind")),
     firmness: row.get("firmness") ?? "",
     grade: enumValue(GRADES, row.get("grade")),
-    evidence: evidenceParts(index, row.get("evidence") ?? ""),
+    evidence: row.get("evidence") ?? "",
   }));
+}
+
+/** Turns the evidence cell of each requirement into text and references to achievements. */
+export function resolveRequirements(index: VaultIndex, records: RequirementRecord[]): Requirement[] {
+  return records.map((record) => ({ ...record, evidence: evidenceParts(index, record.evidence) }));
 }
 
 const GROUP = /^\**\s*(must-have|nice-to-have)s?\b\**\s*(?:\([^)]*\))?\s*:?\**$/i;
@@ -216,15 +222,32 @@ function gaps(section: string): { gaps: Gap[]; note: string } {
   return { gaps: items.map((item) => gapItem(item.kind, item.text)), note: note.join("\n").trim() };
 }
 
-/** Reads the four parts of a fit analysis. A part that the text does not have is empty. */
-export function parseFitAnalysis(index: VaultIndex, fit: string): FitAnalysis {
+/** Reads the requirements table and the gaps of a fit analysis. These go to the database. */
+export function parseFitTables(fit: string): FitTables {
   const parts = sections(fit);
-  const found = gaps(parts.get("gaps") ?? "");
+  return {
+    requirements: requirementRecords(parts.get("requirements") ?? ""),
+    gaps: gaps(parts.get("gaps") ?? "").gaps,
+  };
+}
+
+/**
+ * Builds a fit analysis from its text and its tables. The verdict, the direction check and the
+ * note of the gaps are prose and come from the text. The requirements and the gaps come from
+ * `tables`, which the database holds.
+ */
+export function fitAnalysisFrom(index: VaultIndex, fit: string, tables: FitTables): FitAnalysis {
+  const parts = sections(fit);
   return {
     verdict: parts.get("verdict") ?? "",
     direction: parts.get("direction") ?? "",
-    requirements: requirements(index, parts.get("requirements") ?? ""),
-    gaps: found.gaps,
-    gapsNote: found.note,
+    requirements: resolveRequirements(index, tables.requirements),
+    gaps: tables.gaps,
+    gapsNote: gaps(parts.get("gaps") ?? "").note,
   };
+}
+
+/** Reads the four parts of a fit analysis. A part that the text does not have is empty. */
+export function parseFitAnalysis(index: VaultIndex, fit: string): FitAnalysis {
+  return fitAnalysisFrom(index, fit, parseFitTables(fit));
 }
