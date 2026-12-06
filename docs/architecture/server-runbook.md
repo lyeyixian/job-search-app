@@ -16,7 +16,7 @@ Both images are public on `ghcr.io`, so the server does not log in to the regist
 ```
 ~/srv/job-search-app/
   compose.yaml      a copy of the file in this repo
-  .env              VAULT_DIR, and WEB_PORT if not 3000
+  .env              VAULT_DIR, POSTGRES_PASSWORD, and WEB_PORT if not 3000
   deploy-key/       the SSH key pair that reads the vault repo
   vault/            the vault clone
 ```
@@ -50,12 +50,16 @@ Only `compose.yaml` comes from this repo. There is no checkout of the app on the
    git -C vault config core.sshCommand "ssh -i $key -o IdentitiesOnly=yes"
    ```
 
-4. Get the Compose file and set the vault folder.
+4. Get the Compose file, set the vault folder and set the database password.
 
    ```sh
    curl -fsSL https://raw.githubusercontent.com/lyeyixian/job-search-app/main/compose.yaml -o compose.yaml
    printf 'VAULT_DIR=./vault\n' > .env
+   printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" >> .env
    ```
+
+   Use only letters and digits in the password. The password is part of `DATABASE_URL`. Set it
+   before the first start, because Postgres reads it only when it creates the database.
 
 5. Start the app.
 
@@ -93,7 +97,8 @@ docker compose up -d
 ```
 
 If the pull request changed `compose.yaml`, get the new file first with the `curl` command from
-step 4 of the first install.
+step 4 of the first install. If `.env` has no `POSTGRES_PASSWORD`, add it with the `printf`
+command from step 4 before you start the app.
 
 Old images stay on the disk. Remove them when you want the space back.
 
@@ -136,7 +141,7 @@ both folders to the user 1000: `sudo chown -R 1000:1000 deploy-key vault`.
 
 ```sh
 cd ~/srv/job-search-app
-docker compose ps                                              # both services are Up, api is healthy
+docker compose ps                                              # db, api and web are Up, db and api are healthy
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/   # 200
 docker compose logs --tail 20 api                              # "vault index built" with "pulled":true and a note count
 tailscale serve status                                         # the entry that proxies to 127.0.0.1:3000
