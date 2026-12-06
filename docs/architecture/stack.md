@@ -26,6 +26,7 @@ version, with TypeScript 7, Node 26 and pnpm 12.
 | Schemas | Zod | Requests, responses and note frontmatter | [ADR-0008](../adr/0008-rest-api-with-generated-openapi-docs.md) |
 | OpenAPI | `@hono/zod-openapi` | Builds the OpenAPI document from the schemas | Agreed |
 | Docs page | Scalar | Shows the OpenAPI document at `/api/docs` | Agreed |
+| MCP server | `@modelcontextprotocol/sdk` 1.32.2 | The MCP server and its tools at `/api/mcp` | Proposed |
 | Frontmatter | gray-matter | Splits a note into YAML and body | Agreed |
 | Markdown | unified with remark | Parses a note and finds its links | Agreed |
 | Logging | pino | One JSON line per request, with the trace id | [ADR-0012](../adr/0012-problem-details-and-json-logs.md) |

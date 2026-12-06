@@ -156,6 +156,19 @@ Make sure that other devices cannot open the app.
 2. On a second machine of your home network, open `http://<address of the server>:3000`. The page
    does not open, because Web listens only on `127.0.0.1` of the server.
 
+## Connect Claude Code on the Mac
+
+The MCP server is at `/api/mcp` of the tailnet address. Run this one time on the Mac, which must
+be on the tailnet.
+
+```sh
+claude mcp add --transport http job-search https://<tailnet address>/api/mcp
+claude mcp list                                                # job-search: ... - Connected
+```
+
+In Claude Code, ask for a change such as "mark the Example Co platform role as applied". Claude
+calls `find_applications` and then `set_application_status`. The board shows the new status.
+
 ## If something is wrong
 
 | You see | Do this |

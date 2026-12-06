@@ -111,7 +111,7 @@ test("every-page 1: go to each feature from each page", async ({ page }) => {
   }
 });
 
-test("every-page 2: the app changes nothing", async ({ page }) => {
+test("every-page 2: the app never changes the vault", async ({ page }) => {
   const before = vaultHash();
 
   // Select, filter and open something in each feature.

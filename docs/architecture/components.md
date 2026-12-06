@@ -10,8 +10,11 @@ Which parts make up the API, and which part may call which?
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, sans-serif","fontSize":"14px","lineColor":"#8b949e","clusterBkg":"#161b22","clusterBorder":"#30363d","edgeLabelBackground":"#0d1117","primaryTextColor":"#e6edf3","titleColor":"#e6edf3"},"flowchart":{"curve":"linear","nodeSpacing":40,"rankSpacing":50}}}%%
 flowchart TB
     web["<b>Web</b><br/>[Container: Next.js]<br/><small>Renders pages</small>"]:::container
+    claude["<b>Claude Code</b><br/>[External: owner's Mac]<br/><small>Calls the MCP tools</small>"]:::external
 
     subgraph api["API"]
+        mcp["<b>MCP server</b><br/>[Component: MCP SDK]<br/><small>Task-shaped tools</small>"]:::component
+        service["<b>Service layer</b><br/>[Component: TypeScript]<br/><small>Changes and finds data</small>"]:::component
         subgraph http["HTTP layer"]
             routes["<b>Routes</b><br/>[Component: Hono]<br/><small>One file per resource</small>"]:::component
             schemas["<b>Schemas</b><br/>[Component: Zod]<br/><small>Requests and responses</small>"]:::component
@@ -34,6 +37,11 @@ flowchart TB
     db[("<b>Database</b><br/>[Container: PostgreSQL]<br/><small>Structured data</small>")]:::store
 
     web -- "calls, JSON over HTTP" --> routes
+    claude -- "MCP over HTTP, through Web" --> mcp
+    routes -- "hands /api/mcp to" --> mcp
+    routes -- "calls" --> service
+    mcp -- "calls" --> service
+    service -- "reads and changes" --> store
     routes -- "validates with" --> schemas
     openapi -- "reads" --> schemas
     routes -- "calls" --> queries
@@ -60,16 +68,18 @@ flowchart TB
 
 | Component | Job |
 |---|---|
-| Routes | The HTTP endpoints, one file per resource. Holds no vault logic. |
+| Routes | The HTTP endpoints, one file per resource. Holds no vault logic. A change goes through the service layer. |
+| MCP server | `apps/api/src/mcp/`. The tools `find_applications` and `set_application_status` at `/api/mcp`, over Streamable HTTP with no session. A new server answers each request. Not part of the OpenAPI document. |
+| Service layer | `apps/api/src/service/`. Each change and each search that both the routes and the MCP server run. Returns a result with a problem code, so each caller maps it to its own errors. |
 | Schemas | A Zod schema for each request and response. The one source for validation, types and docs. |
 | OpenAPI | Builds the OpenAPI document from the routes and the schemas. Serves it with a docs page. |
 | Queries | The only way the HTTP layer reads the index. Returns the data for one endpoint. |
-| Index store | Owns the one index. Builds a new one, saves its structured data to the structured store, reads the data back into the index, and swaps the index in as one step. |
+| Index store | Owns the one index. Builds a new one, saves its structured data to the structured store, reads the data back into the index, and swaps the index in as one step. Sets a status in the structured store, then reads the data back. A load and a change of status run one at a time. |
 | Sync | Runs `git pull` in `VAULT_PATH` and reports the result. Does not pull a folder that is not a git clone, or a clone with no remote. |
 | Parser | Reads each file into frontmatter and a parsed body, and finds the `[[wikilinks]]` of the body. |
 | Schema check | Checks the frontmatter of each note that has a page against the vault's rules and returns warnings. Never throws. |
 | Link resolver | Resolves each link to a note or an achievement, marks missing targets, builds backlinks. |
-| Structured store | `apps/api/src/db/`. Replaces all the structured data in Postgres in one transaction, and reads it back from one snapshot. The vault module knows it only as the `StructuredStore` interface. |
+| Structured store | `apps/api/src/db/`. Replaces all the structured data in Postgres in one transaction, and reads it back from one snapshot. Keeps the status that the database owns. The vault module knows it only as the `StructuredStore` interface. |
 
 ## What the database holds
 
@@ -89,6 +99,12 @@ A value that breaks the vault's rules is `null` in its column, and its warning i
 `warnings` column. Until the skills write to the database, the API copies this data from the
 vault on each load ([ADR-0025](../adr/0025-copy-the-structured-data-on-each-load.md)). The pages
 read the copy that the database returned, which the index holds in memory until the next load.
+
+The status is the exception ([ADR-0027](../adr/0027-the-database-owns-the-status.md)). A load
+keeps the status of each application that already has a status in the database, and drops the
+warning of the status in the file. An application with no valid status in the database takes
+the status of its file. A save and a change of status take the same Postgres advisory lock, so a
+save never writes over a status that a change made while the save ran.
 
 ## How a link resolves
 
@@ -184,10 +200,10 @@ flowchart TB
 | Component | Job |
 |---|---|
 | Pages | One server component per feature in the spec. Gets data through the API client. |
-| Components | The shared UI parts from shadcn/ui: menu, board, tables, tabs, filters, PDF view. |
+| Components | The shared UI parts from shadcn/ui: menu, board, tables, tabs, filters, PDF view. The board is a client component. It moves a card at once, sends the change through the API proxy, and gets the page data again. |
 | Markdown view | Turns a note body into HTML. Uses the link table from the API to make each link. |
 | API client | Typed functions for each endpoint. Its types are generated from the OpenAPI document. |
-| API proxy | Forwards a browser request for `/api/*` to the API, for Refresh, the resume PDF and the docs page. |
+| API proxy | Forwards a request for `/api/*` to the API: Refresh, a change of status, the resume PDF, the docs page, and the MCP requests of Claude Code. |
 
 ## Sequence: a page load
 
@@ -269,6 +285,46 @@ How the parts of a Refresh behave:
 - If the parse fails on a Refresh, the response is `500` `internal_error` and the old index stays.
 - If the save to the database fails, the transaction rolls back, the response is `500`
   `internal_error`, and the old index stays.
+
+## Sequence: a change of status
+
+What happens when the person drags a card to a column, or chooses a status in the menu of a card?
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Job seeker
+    participant Web
+    participant R as Routes
+    participant S as Service layer
+    participant Store as Index store
+    participant DB as Database
+
+    User->>Web: drops a card on a column, or chooses a status
+    Web->>Web: moves the card at once
+    Web->>R: PUT the status of the application
+    R->>S: asks for the change
+    S->>Store: sets the status
+    Store->>DB: updates the status, then reads the structured data back
+    alt no application has the slug
+        DB-->>Store: no row
+        Store-->>S: not found
+        S-->>R: note_not_found
+        R-->>Web: 404 problem
+        Web-->>User: the card goes back, and a message says the status did not change
+    else the application is there
+        DB-->>Store: the structured data
+        Store->>Store: swaps in the index with the new data
+        Store-->>S: changed
+        S-->>R: the application
+        R-->>Web: 200 with the application
+        Web->>Web: gets the page data again
+        Web-->>User: the card in its new column
+    end
+```
+
+The MCP tool `set_application_status` runs the same steps from the service layer on. Its answer
+is the application with the new status, or a tool error with the problem code.
 
 ## Data: what the index holds
 

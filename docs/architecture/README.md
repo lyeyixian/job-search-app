@@ -1,7 +1,7 @@
 # Architecture
 
-How the job search app is built. This folder covers version one, the app that only reads the
-vault. The feature spec is in [`../features/`](../features/README.md) and the reasons for each
+How the job search app is built. This folder covers version one, the app that reads the vault,
+and the first part of the edit step: a change of status from the board and from Claude Code. The feature spec is in [`../features/`](../features/README.md) and the reasons for each
 choice are in [`../adr/`](../adr/README.md).
 
 | Page | What it shows |
@@ -36,8 +36,10 @@ flowchart TB
     tailnet["<b>Tailscale</b><br/>[External]<br/><small>Private network</small>"]:::external
     vault[("<b>Vault repo</b><br/>[External: GitHub]<br/><small>Private notes and PDFs</small>")]:::external
     writers(["<b>Skills and the person</b><br/>[Person]<br/><small>Write the notes</small>"]):::external
+    claude["<b>Claude Code</b><br/>[External: owner's Mac]<br/><small>Calls the MCP tools</small>"]:::external
 
     user -- "opens pages, HTTPS" --> tailnet
+    claude -- "MCP, HTTPS" --> tailnet
     tailnet -- "forwards, HTTPS" --> app
     app -- "git pull, SSH" --> vault
     writers -- "git push" --> vault
@@ -58,6 +60,7 @@ Which parts that run or hold data make up the app, and how do they talk?
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, sans-serif","fontSize":"14px","lineColor":"#8b949e","clusterBkg":"#161b22","clusterBorder":"#30363d","edgeLabelBackground":"#0d1117","primaryTextColor":"#e6edf3","titleColor":"#e6edf3"},"flowchart":{"curve":"linear","nodeSpacing":40,"rankSpacing":50}}}%%
 flowchart TB
     user(["<b>Job seeker</b><br/>[Person]<br/><small>Uses own devices</small>"]):::person
+    claude["<b>Claude Code</b><br/>[External: owner's Mac]<br/><small>Calls the MCP tools</small>"]:::external
     serve["<b>tailscale serve</b><br/>[External: Tailscale]<br/><small>HTTPS on the tailnet</small>"]:::external
 
     subgraph system["Job search app"]
@@ -71,6 +74,7 @@ flowchart TB
     github[("<b>Vault repo</b><br/>[External: GitHub]<br/><small>Private notes and PDFs</small>")]:::external
 
     user -- "opens pages, HTTPS" --> serve
+    claude -- "MCP at /api/mcp, HTTPS" --> serve
     serve -- "forwards, HTTP" --> web
     web -- "calls, JSON over HTTP" --> api
     api -- "reads notes" --> index
@@ -90,14 +94,15 @@ flowchart TB
 | Container | Technology | Job |
 |---|---|---|
 | Web | Next.js, TypeScript | Renders each page on the server from API data. Forwards `/api/*` from the browser to the API. Holds no data. |
-| API | Hono on Node, TypeScript | The REST API. Owns the vault clone and the vault index. Serves the OpenAPI document and the docs page. |
+| API | Hono on Node, TypeScript | The REST API and the MCP server. Owns the vault clone and the vault index. Serves the OpenAPI document and the docs page. |
 | Vault index | A TypeScript object in the API's memory | Holds every parsed note, its links, its backlinks and its warnings, and the structured data as the database last returned it |
-| Database | PostgreSQL with pgvector | Holds the structured data: the frontmatter of each application, the tables of each fit analysis, the rows of each company index and the sweep days |
+| Database | PostgreSQL with pgvector | Holds the structured data: the frontmatter of each application, the tables of each fit analysis, the rows of each company index and the sweep days. Owns the status of each application. |
+| Claude Code | Claude Code on the owner's Mac | Finds applications and sets a status through the MCP tools |
 | Vault clone | A git working copy on a volume | The server's copy of the vault, pulled with the deploy key |
 | tailscale serve | Tailscale on the host | Gives the app HTTPS and keeps it private to the tailnet |
 
-Only the Web container has a port on the host. The browser reaches the API through Web, so the
-app has one address.
+Only the Web container has a port on the host. The browser and Claude Code reach the API through
+Web, so the app has one address.
 
 ## What stays out of this repo
 
@@ -108,17 +113,19 @@ notes that follow the vault's schema.
 
 Each step gets its own design and its own decision records before work starts.
 
-1. The read-only app. This folder.
+1. The read-only app.
 2. Edit from the app. The owner chose this order on 5 Dec 2026, because the edit step sets how
    the app writes the data, and the scan step uses the same path.
    - Done: the structured data of the vault is in Postgres
      ([ADR-0017](../adr/0017-structured-data-in-a-database.md),
      [ADR-0025](../adr/0025-copy-the-structured-data-on-each-load.md)).
-   - Next: endpoints that change the data, and an MCP server for Claude Code on the owner's Mac.
-     The plan, not decided yet: the MCP server and the REST routes share one service layer. The
-     MCP server has a few tools, each shaped like one task, such as saving a fit analysis. It
-     does not have one tool for each endpoint.
-   - Then: a change of status on the application board.
+   - Done: a change of status from the board, and an MCP server for Claude Code on the owner's
+     Mac with the tools `find_applications` and `set_application_status`. The REST routes and the
+     MCP server share one service layer
+     ([ADR-0026](../adr/0026-one-service-layer-and-task-shaped-mcp-tools.md)). The database owns
+     the status ([ADR-0027](../adr/0027-the-database-owns-the-status.md)).
+   - Later, with the worker: the database owns all the structured data, and the skills save
+     through tools such as `save_fit_analysis`.
 3. Run a scan from the app, in the worker
    ([ADR-0019](../adr/0019-a-worker-runs-the-vault-skills-on-request.md)). The plan for the
    worker, not decided yet:
