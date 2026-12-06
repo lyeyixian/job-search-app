@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const WRITES = /application-board-status\.spec\.ts/;
+
 // Each test runs at a desktop size and a phone size, against both services on the fixture vault.
 export default defineConfig({
   testDir: "./e2e",
@@ -12,8 +14,22 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "phone", use: { ...devices["Pixel 7"] } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: WRITES },
+    { name: "phone", use: { ...devices["Pixel 7"] }, testIgnore: WRITES },
+    // The tests that change data run after all the others, one project at a time, so no other
+    // test sees their changes.
+    {
+      name: "desktop-writes",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: WRITES,
+      dependencies: ["desktop", "phone"],
+    },
+    {
+      name: "phone-writes",
+      use: { ...devices["Pixel 7"] },
+      testMatch: WRITES,
+      dependencies: ["desktop-writes"],
+    },
   ],
   webServer: [
     {

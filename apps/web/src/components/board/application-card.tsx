@@ -2,18 +2,49 @@ import Link from "next/link";
 import type { ApplicationSummary } from "@/api/client";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { DIRECTION_LABEL, DIRECTION_STYLE, REGION_LABEL, VERDICT_LABEL, VERDICT_STYLE, warningText } from "./labels";
+import {
+  DIRECTION_LABEL,
+  DIRECTION_STYLE,
+  REGION_LABEL,
+  STATUS_LABEL,
+  type Status,
+  VERDICT_LABEL,
+  VERDICT_STYLE,
+  warningText,
+} from "./labels";
+import { CARD_DRAG_TYPE } from "./status-change";
 
-/** One application on the board. The whole card is a link to the page of the application. */
-export function ApplicationCard({ application }: { application: ApplicationSummary }) {
-  const { slug, company, title, region, verdict, direction, hasResume, warnings } = application;
+const STATUSES = Object.keys(STATUS_LABEL) as Status[];
+
+/**
+ * One application on the board. The top of the card is a link to the page of the application.
+ * The card can be dragged to a column, and its menu sets any status.
+ */
+export function ApplicationCard({
+  application,
+  onStatus,
+}: {
+  application: ApplicationSummary;
+  onStatus: (slug: string, status: Status) => void;
+}) {
+  const { slug, company, title, region, status, verdict, direction, hasResume, warnings } = application;
   return (
-    <li>
+    <li
+      draggable
+      onDragStart={(event) => {
+        event.dataTransfer.setData(CARD_DRAG_TYPE, slug);
+        event.dataTransfer.effectAllowed = "move";
+      }}
+      data-testid="board-card"
+      data-slug={slug}
+      className="rounded-lg border bg-card text-card-foreground shadow-xs hover:border-ring"
+    >
       <Link
         href={`/applications/${slug}`}
+        draggable={false}
         data-testid="application-card"
         data-slug={slug}
-        className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-card-foreground shadow-xs outline-none hover:border-ring focus-visible:ring-2"
+        className="flex flex-col gap-2 rounded-t-lg p-3 pb-2 outline-none focus-visible:ring-2"
       >
         <div>
           <p className="font-semibold text-base leading-snug" data-testid="card-company">
@@ -49,6 +80,28 @@ export function ApplicationCard({ application }: { application: ApplicationSumma
           </ul>
         ) : null}
       </Link>
+      <div className="px-3 pb-3">
+        <label className="flex items-center gap-2 text-muted-foreground text-xs">
+          Status
+          <select
+            value={status ?? ""}
+            onChange={(event) => onStatus(slug, event.target.value as Status)}
+            data-testid="card-status"
+            className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-foreground text-xs"
+          >
+            {status ? null : (
+              <option value="" disabled>
+                No status
+              </option>
+            )}
+            {STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {STATUS_LABEL[value]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
     </li>
   );
 }
