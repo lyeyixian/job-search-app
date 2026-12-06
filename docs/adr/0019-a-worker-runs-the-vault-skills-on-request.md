@@ -7,10 +7,12 @@
 The skills `/fit`, `/resume` and `/scan` write to the database on the home server
 ([ADR-0018](0018-postgres-with-pgvector-on-the-home-server.md)) and write prose to the vault. A
 scan runs for minutes. It needs Claude Code, a browser for some job boards, and a vault key that
-can push. The owner wants each skill run to start only when the owner asks for it.
+can push. The owner wants each skill run to start only when the owner asks for it. The owner
+wants the vault data to stay on the home server. Claude Managed Agents runs agents on Anthropic's
+servers.
 
 Options: a separate worker container; the Agent SDK inside the API; no worker, with the skills
-run only from Claude Code on the owner's Mac.
+run only from Claude Code on the owner's Mac; Claude Managed Agents.
 
 ## Decision
 
@@ -29,4 +31,5 @@ starts. It has no schedule.
 - A long or failed run does not stop the pages.
 - The project builds and releases a third image.
 - The API lost because it would hold the write key and share a process with each page load. No
-  worker lost because the app could not start a scan.
+  worker lost because the app could not start a scan. Claude Managed Agents lost because the
+  vault data would leave the home server.
