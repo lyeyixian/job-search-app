@@ -1,16 +1,40 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { type DragEvent, useState, useTransition } from "react";
 import type { ApplicationList, ApplicationSummary, GetApplicationsParams } from "@/api/client";
 import { ApplicationCard } from "./application-card";
 import { BoardFilters } from "./board-filters";
 import { FINISHED_STATUSES, OPEN_STATUSES, STATUS_LABEL, type Status } from "./labels";
+import { CARD_DRAG_TYPE, sendStatus, statusFailureText } from "./status-change";
 
-function CardList({ applications }: { applications: ApplicationSummary[] }) {
+type OnStatus = (slug: string, status: Status) => void;
+
+/** The props that let a column or a group take a dropped card. */
+function dropTarget(status: Status, onStatus: OnStatus) {
+  return {
+    onDragOver: (event: DragEvent) => {
+      if (!event.dataTransfer.types.includes(CARD_DRAG_TYPE)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+    },
+    onDrop: (event: DragEvent) => {
+      const slug = event.dataTransfer.getData(CARD_DRAG_TYPE);
+      if (!slug) return;
+      event.preventDefault();
+      onStatus(slug, status);
+    },
+  };
+}
+
+function CardList({ applications, onStatus }: { applications: ApplicationSummary[]; onStatus: OnStatus }) {
   if (applications.length === 0) {
     return <p className="px-1 text-muted-foreground text-sm">No applications.</p>;
   }
   return (
     <ul className="flex flex-col gap-2">
       {applications.map((application) => (
-        <ApplicationCard key={application.slug} application={application} />
+        <ApplicationCard key={application.slug} application={application} onStatus={onStatus} />
       ))}
     </ul>
   );
@@ -27,12 +51,42 @@ function Count({ value }: { value: number }) {
   );
 }
 
-/** The application board. The API gives the applications in card order, so the board only groups them. */
+/**
+ * The application board. The API gives the applications in card order, so the board only groups
+ * them. A change of status moves the card at once. If the API does not save the change, the card
+ * goes back and a message says so.
+ */
 export function Board({ list, chosen }: { list: ApplicationList; chosen: GetApplicationsParams }) {
+  const router = useRouter();
+  const [, startDrawing] = useTransition();
+  // The changes that the page shows before the API answers, keyed by slug.
+  const [pending, setPending] = useState<ReadonlyMap<string, Status>>(new Map());
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const changeStatus: OnStatus = async (slug, status) => {
+    const current = pending.get(slug) ?? list.applications.find((a) => a.slug === slug)?.status;
+    if (current === status) return;
+    setFailure(null);
+    setPending((before) => new Map(before).set(slug, status));
+    const code = await sendStatus(slug, status);
+    if (code) setFailure(statusFailureText(code));
+    // The page gets its data again, so the board shows what the API holds.
+    startDrawing(() => router.refresh());
+    setPending((before) => {
+      const after = new Map(before);
+      if (after.get(slug) === status) after.delete(slug);
+      return after;
+    });
+  };
+
   const byStatus = new Map<Status, ApplicationSummary[]>(
     [...OPEN_STATUSES, ...FINISHED_STATUSES].map((status) => [status, []]),
   );
-  for (const application of list.applications) {
+  const shown = list.applications.map((application) => {
+    const status = pending.get(application.slug);
+    return status ? { ...application, status } : application;
+  });
+  for (const application of shown) {
     // An application with no permitted status shows in the first column, with its warning.
     byStatus.get(application.status ?? "analyzed")?.push(application);
   }
@@ -41,6 +95,16 @@ export function Board({ list, chosen }: { list: ApplicationList; chosen: GetAppl
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <BoardFilters choices={list.choices} chosen={chosen} />
+
+      {failure ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-ctp-yellow/50 bg-ctp-yellow/20 px-3 py-2 text-ctp-yellow text-sm"
+          data-testid="status-failed"
+        >
+          {failure}
+        </p>
+      ) : null}
 
       {/* On a phone a column is almost as wide as the screen, and a swipe goes to the next one. */}
       <div
@@ -52,6 +116,7 @@ export function Board({ list, chosen }: { list: ApplicationList; chosen: GetAppl
             key={status}
             aria-labelledby={`column-${status}`}
             data-testid={`column-${status}`}
+            {...dropTarget(status, changeStatus)}
             className="flex w-[85vw] max-w-sm shrink-0 snap-start flex-col gap-3 rounded-xl bg-muted p-3 md:w-auto md:max-w-none"
           >
             <div className="flex items-center justify-between px-1">
@@ -60,7 +125,7 @@ export function Board({ list, chosen }: { list: ApplicationList; chosen: GetAppl
               </h2>
               <Count value={cards(status).length} />
             </div>
-            <CardList applications={cards(status)} />
+            <CardList applications={cards(status)} onStatus={changeStatus} />
           </section>
         ))}
       </div>
@@ -86,12 +151,13 @@ export function Board({ list, chosen }: { list: ApplicationList; chosen: GetAppl
               key={status}
               aria-labelledby={`group-${status}`}
               data-testid={`group-${status}`}
+              {...dropTarget(status, changeStatus)}
               className="flex flex-col gap-2"
             >
               <h3 id={`group-${status}`} className="px-1 text-muted-foreground text-sm">
                 {STATUS_LABEL[status]}
               </h3>
-              <CardList applications={cards(status)} />
+              <CardList applications={cards(status)} onStatus={changeStatus} />
             </section>
           ))}
         </div>
