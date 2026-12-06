@@ -65,6 +65,7 @@ flowchart TB
         api["<b>API</b><br/>[Container: Hono on Node]<br/><small>REST API over the vault</small>"]:::container
         index[("<b>Vault index</b><br/>[Container: API memory]<br/><small>All parsed notes</small>")]:::store
         clone[("<b>Vault clone</b><br/>[Container: git clone]<br/><small>The server's copy</small>")]:::store
+        db[("<b>Database</b><br/>[Container: PostgreSQL]<br/><small>Structured data</small>")]:::store
     end
 
     github[("<b>Vault repo</b><br/>[External: GitHub]<br/><small>Private notes and PDFs</small>")]:::external
@@ -74,6 +75,7 @@ flowchart TB
     web -- "calls, JSON over HTTP" --> api
     api -- "reads notes" --> index
     clone -. "is parsed into" .-> index
+    api -- "saves and loads, SQL" --> db
     api -- "runs git pull" --> clone
     clone -- "git pull, SSH" --> github
 
@@ -89,7 +91,8 @@ flowchart TB
 |---|---|---|
 | Web | Next.js, TypeScript | Renders each page on the server from API data. Forwards `/api/*` from the browser to the API. Holds no data. |
 | API | Hono on Node, TypeScript | The REST API. Owns the vault clone and the vault index. Serves the OpenAPI document and the docs page. |
-| Vault index | A TypeScript object in the API's memory | Holds every parsed note, its links, its backlinks and its warnings |
+| Vault index | A TypeScript object in the API's memory | Holds every parsed note, its links, its backlinks and its warnings, and the structured data as the database last returned it |
+| Database | PostgreSQL with pgvector | Holds the structured data: the frontmatter of each application, the tables of each fit analysis, the rows of each company index and the sweep days |
 | Vault clone | A git working copy on a volume | The server's copy of the vault, pulled with the deploy key |
 | tailscale serve | Tailscale on the host | Gives the app HTTPS and keeps it private to the tailnet |
 
@@ -108,8 +111,9 @@ Each step gets its own design and its own decision records before work starts.
 1. The read-only app. This folder.
 2. Edit from the app. The owner chose this order on 5 Dec 2026, because the edit step sets how
    the app writes the data, and the scan step uses the same path.
-   - First: the structured data of the vault moves to Postgres
-     ([ADR-0017](../adr/0017-structured-data-in-a-database.md)).
+   - Done: the structured data of the vault is in Postgres
+     ([ADR-0017](../adr/0017-structured-data-in-a-database.md),
+     [ADR-0025](../adr/0025-copy-the-structured-data-on-each-load.md)).
    - Next: endpoints that change the data, and an MCP server for Claude Code on the owner's Mac.
      The plan, not decided yet: the MCP server and the REST routes share one service layer. The
      MCP server has a few tools, each shaped like one task, such as saving a fit analysis. It

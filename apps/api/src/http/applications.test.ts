@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
+import { testStructuredStore } from "../db/test-database.js";
 import { VaultStore } from "../vault/store.js";
 import { createApp } from "./app.js";
 import { ApplicationListSchema, ApplicationSchema } from "./applications.js";
@@ -8,7 +9,7 @@ import { ProblemSchema } from "./problem.js";
 const fixtureVault = fileURLToPath(new URL("../../../../fixtures/vault", import.meta.url));
 
 describe("GET /api/applications", () => {
-  const store = new VaultStore(fixtureVault);
+  const store = new VaultStore(fixtureVault, testStructuredStore());
   const app = createApp(store);
   beforeAll(async () => {
     await store.load();
@@ -57,7 +58,7 @@ describe("GET /api/applications", () => {
 });
 
 describe("GET /api/applications/{slug}", () => {
-  const store = new VaultStore(fixtureVault);
+  const store = new VaultStore(fixtureVault, testStructuredStore());
   const app = createApp(store);
   beforeAll(async () => {
     await store.load();
@@ -89,7 +90,7 @@ describe("GET /api/applications/{slug}", () => {
 });
 
 describe("GET /api/applications/{slug}/resume.pdf", () => {
-  const store = new VaultStore(fixtureVault);
+  const store = new VaultStore(fixtureVault, testStructuredStore());
   const app = createApp(store);
   beforeAll(async () => {
     await store.load();

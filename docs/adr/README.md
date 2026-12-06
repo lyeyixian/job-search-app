@@ -27,3 +27,6 @@ file that replaces it.
 | [0020](0020-the-worker-uses-an-anthropic-api-key.md) | The worker uses an Anthropic API key | Accepted |
 | [0021](0021-jobs-start-from-the-app-or-the-mac.md) | Jobs start from the app or the owner's Mac | Accepted |
 | [0022](0022-the-worker-has-no-browser.md) | The worker has no browser | Accepted |
+| [0023](0023-postgres-in-docker-for-development-and-tests.md) | Postgres in Docker for development and tests | Accepted |
+| [0024](0024-drizzle-for-queries-and-migrations.md) | Drizzle for queries and migrations | Accepted |
+| [0025](0025-copy-the-structured-data-on-each-load.md) | Copy the structured data from the vault on each load | Accepted |

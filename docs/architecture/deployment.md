@@ -20,7 +20,9 @@ flowchart TB
         subgraph compose["Docker Compose, runtime"]
             web["<b>Web</b><br/>[Container: Docker image]<br/><small>Port on 127.0.0.1 only</small>"]:::container
             api["<b>API</b><br/>[Container: Docker image]<br/><small>No port on the host</small>"]:::container
+            db["<b>Database</b><br/>[Container: pgvector image]<br/><small>No port on the host</small>"]:::container
         end
+        dbvol[("<b>Database data</b><br/>[Volume]<br/><small>db-data</small>")]:::store
         vol[("<b>Vault clone</b><br/>[Volume]<br/><small>Mounted at VAULT_PATH</small>")]:::store
         key[("<b>Deploy key</b><br/>[File]<br/><small>Read-only SSH key</small>")]:::store
     end
@@ -36,6 +38,8 @@ flowchart TB
     other -. "no route" .-x ts
     ts -- "forwards, HTTP" --> web
     web -- "calls, HTTP" --> api
+    api -- "SQL" --> db
+    dbvol -. "mounted" .-> db
     vol -. "mounted" .-> api
     key -. "mounted" .-> api
     api -- "git pull, SSH" --> vaultrepo
@@ -56,14 +60,17 @@ flowchart TB
 | Home server | Docker, Tailscale | Both containers, the vault clone, the deploy key |
 | Web container | Node, the built Next.js app | No data. It can be replaced at any time. |
 | API container | Node, the built API, git | The vault index in memory. It can be replaced at any time. |
+| Database container | PostgreSQL 18 with pgvector | No files of its own. Its data is in the database volume. |
 | Volume | | The vault clone. It outlives the containers. |
+| Database volume | | The data of Postgres. It outlives the containers. |
 | GitHub | Actions, the registry | The app code, the two public images, the private vault |
 
 A third container, the trace viewer, runs only with the `tracing` profile and is not in the
 diagram. See [Errors, logging and tracing](errors-and-logging.md).
 
-The two containers share a private Docker network. Web calls the API by its service name. The API
-has no port on the host and no route from the tailnet except through Web.
+The three containers share a private Docker network. Web calls the API by its service name, and
+the API calls the database by its service name. The API and the database have no port on the
+host. Neither has a route from the tailnet, except the API through Web.
 
 ## Sequence: a release
 
@@ -99,11 +106,14 @@ sequenceDiagram
 | `WEB_PORT` | The environment of `docker compose` on the server | The port of Web on `127.0.0.1`. The default is 3000. |
 | `VAULT_PATH` | Compose file on the server | The folder of the vault clone inside the API container |
 | `API_URL` | Compose file on the server | The address of the API on the Docker network, for Web |
+| `POSTGRES_PASSWORD` | The environment of `docker compose` on the server | The password of the database user `job_search`. The default is only for a local check of the images. |
+| `DATABASE_URL` | Compose file on the server | The address of the database for the API, with the password from `POSTGRES_PASSWORD` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | The `tracing` profile of the Compose file | Where both services send traces. Not set in normal use. |
 | `DEPLOY_KEY_DIR` | The environment of `docker compose` on the server | The folder with the deploy key and `known_hosts`. Compose mounts it read-only at `/deploy-key`. The default is `./deploy-key`. |
 | `GIT_SSH_COMMAND` | Compose file on the server | Makes `git pull` use the key and the `known_hosts` file in `/deploy-key` |
 
-No setting holds a secret value. The key is a file on the server and is never in the repo or the
+Only `POSTGRES_PASSWORD` holds a secret value. Set it in the environment of the server, not in a
+file in the repo. The key is a file on the server and is never in the repo or the
 image.
 
 ## One-time setup on the server
@@ -111,11 +121,13 @@ image.
 1. Create an SSH key on the server, and save the host key of GitHub next to it.
 2. Add the public key to the vault repo as a deploy key. Do not give it write access.
 3. Clone the vault into the volume.
-4. Copy the Compose file to the server and set `VAULT_DIR`.
+4. Copy the Compose file to the server. Set `VAULT_DIR` and `POSTGRES_PASSWORD`.
 5. Run `docker compose up -d`.
 6. Run `tailscale serve` to forward the tailnet HTTPS address to the Web port.
 
 The commands for each step, and for an update, are in the [Server runbook](server-runbook.md).
 
-The API runs `git pull` in the vault clone when it starts and on each Refresh. The API container
+The API runs the database migrations when it starts. Then it runs `git pull` in the vault clone,
+and it does that again on each Refresh. After each pull it copies the structured data of the
+vault into the database. See [ADR-0025](../adr/0025-copy-the-structured-data-on-each-load.md). The API container
 runs as the user with the id 1000. That user must own the vault clone and the deploy key folder.

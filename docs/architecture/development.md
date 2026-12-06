@@ -2,15 +2,17 @@
 
 How to run the app on your machine. Agreed on 14 Nov 2026.
 
-Both services run on your machine with hot reload. Docker is not necessary for development.
+Both services run on your machine with hot reload. Postgres runs in Docker. See
+[ADR-0023](../adr/0023-postgres-in-docker-for-development-and-tests.md).
 
 ## Run the app
 
-1. Install Node 26 and pnpm 12.
+1. Install Node 26, pnpm 12 and Docker.
 2. Run `pnpm install`.
 3. Run `pnpm dev`.
 4. Open `http://localhost:3000`.
 
+`pnpm dev` starts Postgres from `compose.dev.yaml` first, on port 5432 of this machine only.
 Web listens on port 3000 and the API on port 3001. The API docs page is at
 `http://localhost:3000/api/docs`.
 
@@ -40,8 +42,10 @@ as it is. To stop the pull, point `VAULT_PATH` at a folder with no git remote.
 
 | Command | Result |
 |---|---|
-| `pnpm dev` | Starts the API and Web with hot reload |
-| `pnpm test` | Runs the unit tests and the API tests |
+| `pnpm dev` | Starts Postgres, then the API and Web with hot reload |
+| `pnpm test` | Runs the unit tests and the API tests. Testcontainers starts Postgres in Docker. |
+| `pnpm --filter @job-search/api db:generate` | Writes a SQL migration in `apps/api/drizzle/` for a change to `src/db/schema.ts` |
+| `docker compose -f compose.dev.yaml down -v` | Stops the development Postgres and deletes its data |
 | `pnpm e2e` | Runs the browser tests |
 | `pnpm openapi` | Writes `docs/api/openapi.json` and the Web types again |
 | `pnpm lint` | Runs Biome and the type check |

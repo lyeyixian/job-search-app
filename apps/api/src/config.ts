@@ -9,9 +9,14 @@ if (process.env.NODE_ENV !== "production" && existsSync(".env.local")) {
 
 const fixtureVault = fileURLToPath(new URL("../../../fixtures/vault", import.meta.url));
 
+// The Postgres of `compose.dev.yaml`. Only for development and the browser tests.
+const devDatabase = "postgres://job_search:job_search@localhost:5432/job_search";
+
 export const config = {
   port: Number(process.env.PORT ?? 3001),
   vaultPath: resolve(process.env.VAULT_PATH || fixtureVault),
   logLevel: process.env.LOG_LEVEL ?? "info",
   otlpEndpoint: process.env.OTEL_EXPORTER_OTLP_ENDPOINT || undefined,
+  // Required in production. The Compose file sets it.
+  databaseUrl: process.env.DATABASE_URL || (process.env.NODE_ENV === "production" ? undefined : devDatabase),
 };

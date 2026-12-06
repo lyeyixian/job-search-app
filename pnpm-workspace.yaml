@@ -3,8 +3,12 @@ packages:
 
 allowBuilds:
   "@biomejs/biome": true
+  # Optional native parts of the Testcontainers Docker client. It works without them.
+  cpu-features: false
   esbuild: true
+  protobufjs: false
   sharp: true
+  ssh2: false
   unrs-resolver: true
 
 minimumReleaseAgeExclude:

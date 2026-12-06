@@ -23,6 +23,8 @@ WORKDIR /app
 COPY --from=build /out/package.json ./
 COPY --from=build /out/node_modules ./node_modules
 COPY --from=build /repo/apps/api/dist ./dist
+# The API runs the SQL migrations at start.
+COPY --from=build /repo/apps/api/drizzle ./drizzle
 USER node
 EXPOSE 3001
 CMD ["node", "dist/index.js"]

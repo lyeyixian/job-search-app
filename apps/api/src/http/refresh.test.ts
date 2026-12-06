@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { testStructuredStore } from "../db/test-database.js";
 import { VaultStore } from "../vault/store.js";
 import { createApp } from "./app.js";
 import { HealthSchema, RefreshSchema } from "./health.js";
@@ -20,7 +21,7 @@ afterEach(() => {
 
 describe("POST /api/refresh", () => {
   it("reads the fixture vault again with no pull and returns the new time", async () => {
-    const store = new VaultStore(fixtureVault);
+    const store = new VaultStore(fixtureVault, testStructuredStore());
     const first = await store.load();
     const app = createApp(store);
 
