@@ -1,4 +1,5 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { setApplicationStatus } from "../service/applications.js";
 import { getApplication, listApplications, readResume } from "../vault/applications.js";
 import { BRIDGING_ACTIONS, GRADES, REQUIREMENT_KINDS } from "../vault/fit.js";
 import { noteLinks, notePath } from "../vault/links.js";
@@ -235,8 +236,42 @@ const getResumeRoute = createRoute({
   },
 });
 
+const StatusChangeSchema = z
+  .object({ status: z.enum(STATUSES) })
+  .openapi("StatusChange", { description: "The new status of an application." });
+
+const putStatusRoute = createRoute({
+  method: "put",
+  path: "/applications/{slug}/status",
+  operationId: "putApplicationStatus",
+  summary: "Set the status of an application",
+  description:
+    "The database owns the status. A later Refresh does not change it back to the status in `posting.md`. See ADR-0027.",
+  tags: ["Applications"],
+  request: {
+    params: SlugParamSchema,
+    body: { required: true, content: { "application/json": { schema: StatusChangeSchema } } },
+  },
+  responses: {
+    200: {
+      description: "The application with its new status.",
+      content: { "application/json": { schema: ApplicationSummarySchema } },
+    },
+    400: {
+      description: "The body has no status that the vault permits. Code `invalid_request`.",
+      content: problemContent,
+    },
+    404: { description: "No application has the slug. Code `note_not_found`.", content: problemContent },
+    503: indexNotReady,
+  },
+});
+
 export function applicationRoutes(store: VaultStore) {
-  return new OpenAPIHono<AppEnv>()
+  return new OpenAPIHono<AppEnv>({
+    defaultHook: (result, c) => {
+      if (!result.success) return problem(c, "invalid_request", "The request does not match the API document.");
+    },
+  })
     .openapi(getApplications, (c) => {
       const index = store.index;
       if (!index) {
@@ -273,5 +308,10 @@ export function applicationRoutes(store: VaultStore) {
         "Content-Type": "application/pdf",
         "Content-Disposition": `inline; filename="${slug}-resume.pdf"`,
       });
+    })
+    .openapi(putStatusRoute, async (c) => {
+      const result = await setApplicationStatus(store, c.req.valid("param").slug, c.req.valid("json").status);
+      if (!result.ok) return problem(c, result.code, result.detail);
+      return c.json(result.value, 200);
     });
 }

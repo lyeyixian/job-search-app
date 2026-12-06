@@ -32,5 +32,6 @@ export function testStructuredStore(): StructuredStore {
   return {
     save: async (data) => (await store).save(data),
     load: async () => (await store).load(),
+    setStatus: async (slug, status) => (await store).setStatus(slug, status),
   };
 }

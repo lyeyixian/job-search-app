@@ -822,6 +822,27 @@
         ],
         "description": "The page of a note. Web makes the address from it."
       },
+      "StatusChange": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "analyzed",
+              "applied",
+              "interviewing",
+              "offer",
+              "accepted",
+              "rejected",
+              "dropped"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "description": "The new status of an application."
+      },
       "ExperienceOverview": {
         "type": "object",
         "properties": {
@@ -2568,6 +2589,81 @@
           },
           "404": {
             "description": "Code `note_not_found` if no application has the slug. Code `resume_not_found` if the application has no resume.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The API has no vault index yet. Code `index_not_ready`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/applications/{slug}/status": {
+      "put": {
+        "operationId": "putApplicationStatus",
+        "summary": "Set the status of an application",
+        "description": "The database owns the status. A later Refresh does not change it back to the status in `posting.md`. See ADR-0027.",
+        "tags": [
+          "Applications"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The name of the application's folder.",
+              "example": "example-co-backend-engineer"
+            },
+            "required": true,
+            "description": "The name of the application's folder.",
+            "name": "slug",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The application with its new status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body has no status that the vault permits. Code `invalid_request`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No application has the slug. Code `note_not_found`.",
             "content": {
               "application/problem+json": {
                 "schema": {

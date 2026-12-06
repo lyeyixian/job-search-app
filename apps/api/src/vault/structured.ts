@@ -1,6 +1,6 @@
 import type { Gap, Grade, RequirementKind } from "./fit.js";
 import type { Note } from "./parser.js";
-import type { ApplicationDetailFrontmatter, ApplicationFrontmatter, Warning } from "./schema.js";
+import type { ApplicationDetailFrontmatter, ApplicationFrontmatter, Status, Warning } from "./schema.js";
 import type { ListingState, Triage } from "./shortlist.js";
 
 /** The checked frontmatter of one application, as the database keeps it. */
@@ -70,9 +70,14 @@ export type StructuredData = {
 
 /** Saves and loads the structured data. The API keeps it in Postgres. */
 export interface StructuredStore {
-  /** Replaces all the structured data in one step. */
+  /**
+   * Replaces all the structured data in one step. An application that already has a status
+   * keeps it. See ADR-0027.
+   */
   save(data: StructuredData): Promise<void>;
   load(): Promise<StructuredData>;
+  /** Sets the status of one application. False if no application has the slug. */
+  setStatus(slug: string, status: Status): Promise<boolean>;
 }
 
 export type Notes = Map<string, Note>;

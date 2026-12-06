@@ -5,6 +5,7 @@ import postgres from "postgres";
 import * as schema from "./schema.js";
 
 export type Database = PostgresJsDatabase<typeof schema>;
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 // The SQL files that drizzle-kit writes. The folder is next to `src/` and next to `dist/`.
 const migrationsFolder = fileURLToPath(new URL("../../drizzle", import.meta.url));
