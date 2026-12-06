@@ -2,7 +2,8 @@
 
 Some things are true on each page of the app, whichever feature you use. You get to each feature
 from a menu, you need no sign-in, each page works on a phone, each page has dark colours, and
-the app only reads the vault.
+the app never writes to the vault. The only data that the app changes is the status of an
+application.
 The other feature files do not repeat these criteria.
 
 **As** the person who runs this job search,

@@ -2,7 +2,7 @@
 
 The board is the first thing you see when you open the app. It shows each application as a card,
 grouped by status. You use it to see where the search stands and which application to work on
-next.
+next, and you change the status of an application from its card.
 
 **As** the person who runs this job search,
 **I want** to see all my applications grouped by status,
@@ -78,12 +78,29 @@ next.
 - **Then** its card is in the `analyzed` column
 - **And** the card has a warning that names the status
 
+### 10. Change the status from a card
+
+- **Given** an application is on the board
+- **When** I open the status menu on its card and choose a different status
+- **Then** the card moves to the column of that status
+- **And** the counts of the two columns change
+- **When** I select **Refresh** or open the board again
+- **Then** the card is still in the column of the new status
+
+### 11. A change that the app cannot save
+
+- **Given** the app cannot save a change
+- **When** I choose a different status for a card
+- **Then** the card stays in the column of its old status
+- **And** I see a message that the status did not change
+
 ## Assumptions
 
 - All the applications, about 40, have the status `analyzed` today. The first column is long until you start
   to apply.
-- You change a status outside the app for now. The board shows the change the next time the app
-  updates.
+- You change a status in the app or through Claude Code on your Mac. After the app has an
+  application, a change to the status in `posting.md` does nothing.
+- The status menu also works on a phone. The board has no drag and drop.
 
 ## Decisions
 
@@ -91,5 +108,7 @@ next.
   column holds all the cards today.
 - **Finished applications start closed.** An application that is `accepted`, `rejected` or
   `dropped` needs no more action from you.
-- **The board changes nothing in this version.** A later version lets you move a card to change
-  its status.
+- **The status changes from the board.** This is the first change that the app makes. You chose
+  this order on 5 Dec 2026.
+- **The app owns the status.** A new application takes its status from `posting.md` one time.
+  After that, only the app and Claude Code change it. You chose this on 6 Dec 2026.
