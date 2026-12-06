@@ -106,8 +106,30 @@ notes that follow the vault's schema.
 Each step gets its own design and its own decision records before work starts.
 
 1. The read-only app. This folder.
-2. Edit from the app. The first edit is a change of status on the application board. The owner
-   chose this order on 5 Dec 2026, because the edit step sets how the app writes to the vault,
-   and the scan step uses the same path.
-3. Run a scan from the app.
+2. Edit from the app. The owner chose this order on 5 Dec 2026, because the edit step sets how
+   the app writes the data, and the scan step uses the same path.
+   - First: the structured data of the vault moves to Postgres
+     ([ADR-0017](../adr/0017-structured-data-in-a-database.md)).
+   - Next: endpoints that change the data, and an MCP server for Claude Code on the owner's Mac.
+     The plan, not decided yet: the MCP server and the REST routes share one service layer. The
+     MCP server has a few tools, each shaped like one task, such as saving a fit analysis. It
+     does not have one tool for each endpoint.
+   - Then: a change of status on the application board.
+3. Run a scan from the app, in the worker
+   ([ADR-0019](../adr/0019-a-worker-runs-the-vault-skills-on-request.md)). The plan for the
+   worker, not decided yet:
+   - A job saves each step when the step is done. A scan writes one row for each company.
+   - A retry skips the steps that are done. Each write gives the same result if it runs again.
+   - The worker takes a job with `SELECT ... FOR UPDATE SKIP LOCKED`.
+   - Each agent run has a limit on its turns (`maxTurns`).
+   - One agent runs each job. No agent starts other agents.
 4. Find companies outside the watchlist.
+
+### Backlog
+
+These items have no place in the order yet.
+
+- Evals for `/fit` ([issue 20](https://github.com/lyeyixian/job-search-app/issues/20)): about 20 made-up postings in the fixtures, each with the verdict that `/fit`
+  must give. A check in CI runs them.
+- Durable execution for the worker, as in the plan for step 3
+  ([issue 21](https://github.com/lyeyixian/job-search-app/issues/21)).
