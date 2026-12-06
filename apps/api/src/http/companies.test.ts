@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
+import { testStructuredStore } from "../db/test-database.js";
 import { VaultStore } from "../vault/store.js";
 import { createApp } from "./app.js";
 import { CompanyListSchema, CompanySchema, ListingSchema } from "./companies.js";
@@ -8,7 +9,7 @@ import { ProblemSchema } from "./problem.js";
 const fixtureVault = fileURLToPath(new URL("../../../../fixtures/vault", import.meta.url));
 
 describe("the company routes", () => {
-  const store = new VaultStore(fixtureVault);
+  const store = new VaultStore(fixtureVault, testStructuredStore());
   const app = createApp(store);
   beforeAll(async () => {
     await store.load();

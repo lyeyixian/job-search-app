@@ -25,9 +25,13 @@ flowchart TB
             schema["<b>Schema check</b><br/>[Component: Zod]<br/><small>Checks frontmatter</small>"]:::component
             links["<b>Link resolver</b><br/>[Component: TypeScript]<br/><small>Targets and backlinks</small>"]:::component
         end
+        subgraph dbmod["Database module"]
+            pgstore["<b>Structured store</b><br/>[Component: Drizzle ORM]<br/><small>Saves and loads the structured data</small>"]:::component
+        end
     end
 
     clone[("<b>Vault clone</b><br/>[Container: git clone]<br/><small>The server's copy</small>")]:::store
+    db[("<b>Database</b><br/>[Container: PostgreSQL]<br/><small>Structured data</small>")]:::store
 
     web -- "calls, JSON over HTTP" --> routes
     routes -- "validates with" --> schemas
@@ -41,8 +45,10 @@ flowchart TB
     routes -- "calls" --> links
     links -- "calls" --> queries
     links -- "reads" --> store
+    store -- "saves and loads" --> pgstore
     sync -- "runs git pull" --> clone
     parser -- "reads files" --> clone
+    pgstore -- "SQL" --> db
 
     classDef person fill:#1f6feb,stroke:#58a6ff,color:#ffffff,rx:8,ry:8
     classDef system fill:#1f6feb,stroke:#58a6ff,color:#ffffff,rx:8,ry:8
@@ -58,11 +64,31 @@ flowchart TB
 | Schemas | A Zod schema for each request and response. The one source for validation, types and docs. |
 | OpenAPI | Builds the OpenAPI document from the routes and the schemas. Serves it with a docs page. |
 | Queries | The only way the HTTP layer reads the index. Returns the data for one endpoint. |
-| Index store | Owns the one index. Builds a new one and swaps it in as one step. |
+| Index store | Owns the one index. Builds a new one, saves its structured data to the structured store, reads the data back into the index, and swaps the index in as one step. |
 | Sync | Runs `git pull` in `VAULT_PATH` and reports the result. Does not pull a folder that is not a git clone, or a clone with no remote. |
 | Parser | Reads each file into frontmatter and a parsed body, and finds the `[[wikilinks]]` of the body. |
 | Schema check | Checks the frontmatter of each note that has a page against the vault's rules and returns warnings. Never throws. |
 | Link resolver | Resolves each link to a note or an achievement, marks missing targets, builds backlinks. |
+| Structured store | `apps/api/src/db/`. Replaces all the structured data in Postgres in one transaction, and reads it back from one snapshot. The vault module knows it only as the `StructuredStore` interface. |
+
+## What the database holds
+
+The structured data of the vault. The prose stays in the notes. See
+[ADR-0017](../adr/0017-structured-data-in-a-database.md). The schema is
+`apps/api/src/db/schema.ts`, and the migrations are in `apps/api/drizzle/`.
+
+| Table | One row for each |
+|---|---|
+| `applications` | Application. The keys of the frontmatter of `posting.md`, checked, and their warnings. |
+| `fit_requirements` | Row of the requirements table of a fit analysis. The evidence cell stays as text. |
+| `fit_gaps` | Gap of a fit analysis, with its bridging action |
+| `listing_index_rows` | Row of a company index |
+| `sweeps` | Day in the sweep log of a company index |
+
+A value that breaks the vault's rules is `null` in its column, and its warning is in the
+`warnings` column. Until the skills write to the database, the API copies this data from the
+vault on each load ([ADR-0025](../adr/0025-copy-the-structured-data-on-each-load.md)). The pages
+read the copy that the database returned, which the index holds in memory until the next load.
 
 ## How a link resolves
 
@@ -205,6 +231,7 @@ sequenceDiagram
     participant Store as Index store
     participant Sync
     participant P as Parser
+    participant DB as Database
 
     User->>Web: selects Refresh
     Web->>R: POST refresh
@@ -220,6 +247,8 @@ sequenceDiagram
         Sync-->>Store: new commit
         Store->>P: asks for a parse of every note
         P-->>Store: new index with warnings
+        Store->>DB: replaces the structured data, then reads it back
+        DB-->>Store: the structured data
         Store->>Store: swaps the new index in
         Store-->>R: new time
         R-->>Web: 200 with the new time
@@ -238,12 +267,14 @@ How the parts of a Refresh behave:
 - At start the API pulls too. If that pull fails, the API writes a warning to the log and shows
   the clone as it is.
 - If the parse fails on a Refresh, the response is `500` `internal_error` and the old index stays.
+- If the save to the database fails, the transaction rolls back, the response is `500`
+  `internal_error`, and the old index stays.
 
 ## Data: what the index holds
 
 | Thing | Fields |
 |---|---|
-| Vault index | The time of the pull, the commit, every note, and the path of every file |
+| Vault index | The time of the pull, the commit, every note, the path of every file, and the structured data that the database returned |
 | Note | Path, slug, type, frontmatter, body, links out |
 | Link | The name of the target and the anchor, as the note writes them |
 | Backlinks | For each note, the notes that name it. Built on the first request after a load |

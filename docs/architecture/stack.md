@@ -30,6 +30,8 @@ version, with TypeScript 7, Node 26 and pnpm 12.
 | Markdown | unified with remark | Parses a note and finds its links | Agreed |
 | Logging | pino | One JSON line per request, with the trace id | [ADR-0012](../adr/0012-problem-details-and-json-logs.md) |
 | Vault sync | git command line | `git pull` in the vault clone | [ADR-0003](../adr/0003-read-only-deploy-key.md) |
+| Database driver | postgres (Postgres.js) | The connection pool to Postgres | [ADR-0024](../adr/0024-drizzle-for-queries-and-migrations.md) |
+| Queries and migrations | Drizzle ORM, drizzle-kit | The schema in TypeScript, typed queries, and the SQL migrations in `apps/api/drizzle/` | [ADR-0024](../adr/0024-drizzle-for-queries-and-migrations.md) |
 
 ## Both services
 
@@ -40,14 +42,14 @@ version, with TypeScript 7, Node 26 and pnpm 12.
 | Trace viewer | Grafana | Shows traces, only when the tracing profile runs. Not set up yet. | Agreed |
 | Package manager | pnpm workspaces | One repo, two apps | [ADR-0010](../adr/0010-monorepo-with-openapi-contract.md) |
 | Unit and API tests | Vitest | The vault module and each endpoint | [ADR-0011](../adr/0011-three-test-layers.md) |
+| Test database | Testcontainers, `@testcontainers/postgresql` | One Postgres in Docker for each test run | [ADR-0023](../adr/0023-postgres-in-docker-for-development-and-tests.md) |
 | Browser tests | Playwright | One test per acceptance criterion | [ADR-0011](../adr/0011-three-test-layers.md) |
 | Lint and format | Biome | One tool for lint and format, with its Next.js rule group | Agreed |
 | Checks | GitHub Actions | Six required jobs on each pull request, see [checks](checks.md) | Agreed |
-| Container | Docker, Docker Compose | Runs both services on the server | [ADR-0004](../adr/0004-docker-container.md) |
+| Database | PostgreSQL 18 with pgvector, image `pgvector/pgvector:pg18` | The structured data of the vault | [ADR-0018](../adr/0018-postgres-with-pgvector-on-the-home-server.md) |
+| Container | Docker, Docker Compose | Runs the services on the server, and Postgres for development | [ADR-0004](../adr/0004-docker-container.md) |
 | Build | GitHub Actions | Builds and pushes both images | [ADR-0005](../adr/0005-github-builds-the-image.md) |
 | Registry | GitHub Container Registry | Holds the public images | [ADR-0005](../adr/0005-github-builds-the-image.md) |
 | Network | Tailscale, `tailscale serve` | Private HTTPS access | [ADR-0004](../adr/0004-docker-container.md) |
 
-The edit step adds PostgreSQL with pgvector on the home server, see
-[ADR-0018](../adr/0018-postgres-with-pgvector-on-the-home-server.md). Later steps add the Claude
-Agent SDK to run the vault skills on the server.
+Later steps add the Claude Agent SDK to run the vault skills on the server.

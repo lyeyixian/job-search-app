@@ -34,7 +34,7 @@ All six jobs must pass before a merge.
 | Job | Command | Catches |
 |---|---|---|
 | Lint and type check | `pnpm lint` | Style errors and type errors, in both apps |
-| Unit and API tests | `pnpm test` | A broken parser, link resolver or endpoint |
+| Unit and API tests | `pnpm test` | A broken parser, link resolver, endpoint or database query. Testcontainers starts Postgres on the runner. |
 | OpenAPI is current | `pnpm openapi`, then a check for changed files | A committed `openapi.json` or Web types that differ from the code |
 | Browser tests | `pnpm e2e` | An acceptance criterion that no longer holds, on desktop or phone |
 | Image build | `docker compose build` | A Dockerfile that no longer builds. Nothing is pushed. |

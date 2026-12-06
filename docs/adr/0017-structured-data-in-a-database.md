@@ -34,6 +34,7 @@ the listing records, and all of `experience/`.
   slug is the key that joins them.
 - Obsidian no longer shows the status, the verdict or the triage of a note.
 - The readers in [ADR-0015](0015-api-reads-the-fit-analysis.md) and
-  [ADR-0016](0016-shortlist-from-the-company-indexes.md) become a one-time import of the
-  existing files.
+  [ADR-0016](0016-shortlist-from-the-company-indexes.md) copy the data from the files on each
+  load, until the skills write the database. See
+  [ADR-0025](0025-copy-the-structured-data-on-each-load.md).
 - Which database, and where it runs, is a separate decision.

@@ -1,13 +1,21 @@
 import { serve } from "@hono/node-server";
 import { config } from "./config.js";
+import { connect, migrateDatabase } from "./db/client.js";
+import { PostgresStructuredStore } from "./db/structured.js";
 import { createApp } from "./http/app.js";
 import { logger } from "./logger.js";
 import { startTelemetry } from "./telemetry.js";
 import { VaultStore } from "./vault/store.js";
 import { VaultPullError } from "./vault/sync.js";
 
+if (!config.databaseUrl) {
+  logger.error("DATABASE_URL is not set");
+  process.exit(1);
+}
+
 const telemetry = startTelemetry();
-const store = new VaultStore(config.vaultPath);
+const database = connect(config.databaseUrl);
+const store = new VaultStore(config.vaultPath, new PostgresStructuredStore(database.db));
 const app = createApp(store);
 
 const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
@@ -15,9 +23,10 @@ const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
 });
 
 // The API answers 503 `index_not_ready` until the first load completes.
-// At start the API pulls the vault clone. If the pull fails, the API shows the clone as it is.
-store
-  .refresh()
+// At start the API brings the database up to date, then pulls the vault clone. If the pull fails,
+// the API shows the clone as it is.
+migrateDatabase(database.db)
+  .then(() => store.refresh())
   .catch((error: Error) => {
     if (!(error instanceof VaultPullError)) throw error;
     logger.warn({ reason: error.reason }, "vault pull failed at start");
@@ -34,6 +43,7 @@ store
 
 function shutdown() {
   server.close();
+  void database.close();
   void telemetry.shutdown();
 }
 

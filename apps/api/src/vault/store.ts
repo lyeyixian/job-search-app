@@ -1,5 +1,6 @@
 import { trace } from "@opentelemetry/api";
 import { loadVault, type VaultIndex } from "./load.js";
+import type { StructuredStore } from "./structured.js";
 import { type SyncResult, syncVault } from "./sync.js";
 
 const tracer = trace.getTracer("job-search-api");
@@ -15,14 +16,21 @@ async function step<T>(name: string, work: () => Promise<T>): Promise<T> {
   });
 }
 
-/** Holds the current vault index. A load builds a new index and swaps it in. */
+/**
+ * Holds the current vault index. A load builds a new index and swaps it in.
+ *
+ * With a `StructuredStore`, a load saves the structured data of the vault to it and reads the
+ * data back, so the pages show what the database holds. See ADR-0017.
+ */
 export class VaultStore {
   #index: VaultIndex | null = null;
   #refresh: Promise<VaultIndex & SyncResult> | null = null;
   readonly vaultPath: string;
+  readonly #structured: StructuredStore | null;
 
-  constructor(vaultPath: string) {
+  constructor(vaultPath: string, structured: StructuredStore | null = null) {
     this.vaultPath = vaultPath;
+    this.#structured = structured;
   }
 
   /** The current index, or null before the first load completes. */
@@ -30,9 +38,17 @@ export class VaultStore {
     return this.#index;
   }
 
-  /** Reads the files of the vault as they are and swaps the new index in. No pull. */
+  /**
+   * Reads the files of the vault as they are and swaps the new index in. No pull. If the save to
+   * the database fails, the old index stays and the error goes to the caller.
+   */
   async load(commit: string | null = null): Promise<VaultIndex> {
     const index = await step("vault.parse", () => loadVault(this.vaultPath, commit));
+    const structured = this.#structured;
+    if (structured) {
+      await step("db.save", () => structured.save(index.structured));
+      index.structured = await step("db.load", () => structured.load());
+    }
     await step("vault.swap", async () => {
       this.#index = index;
     });
