@@ -101,6 +101,17 @@ next, and you change the status of an application from its card.
 - **Then** the card stays in the column of its old status
 - **And** I see a message that the status did not change
 
+### 13. See a card move
+
+- **Given** I am on the board
+- **When** I drag a card over a column
+- **Then** the card that I drag fades, and the column under it has a highlight
+- **When** a card changes its column
+- **Then** the card slides from its old place to the new one, and the other cards slide to close
+  the gap
+- **When** my device is set to reduce motion
+- **Then** the card goes to its new column with no slide
+
 ## Assumptions
 
 - All the applications, about 40, have the status `analyzed` today. The first column is long until you start
@@ -119,5 +130,7 @@ next, and you change the status of an application from its card.
   this order on 5 Dec 2026.
 - **Drag and drop, with a menu too.** You chose drag and drop on 6 Dec 2026. The menu is for
   the phone and for the finished statuses.
+- **Cards move with motion.** You asked for animations on 8 Dec 2026, because the moves felt
+  static.
 - **The app owns the status.** A new application takes its status from `posting.md` one time.
   After that, only the app and Claude Code change it. You chose this on 6 Dec 2026.
