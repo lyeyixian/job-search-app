@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type DragEvent, useState, useTransition } from "react";
+import { type DragEvent, useOptimistic, useState, useTransition } from "react";
 import type { ApplicationList, ApplicationSummary, GetApplicationsParams } from "@/api/client";
 import { ApplicationCard } from "./application-card";
 import { BoardFilters } from "./board-filters";
@@ -58,34 +58,36 @@ function Count({ value }: { value: number }) {
  */
 export function Board({ list, chosen }: { list: ApplicationList; chosen: GetApplicationsParams }) {
   const router = useRouter();
-  const [, startDrawing] = useTransition();
-  // The changes that the page shows before the API answers, keyed by slug.
-  const [pending, setPending] = useState<ReadonlyMap<string, Status>>(new Map());
+  const [, startChange] = useTransition();
+  // The board shows a change at once. React keeps the change until the whole transition ends,
+  // which is after the page has its new data, so the card does not go back for a moment.
+  const [shown, showStatus] = useOptimistic(
+    list.applications,
+    (applications, change: { slug: string; status: Status }) =>
+      applications.map((application) =>
+        application.slug === change.slug ? { ...application, status: change.status } : application,
+      ),
+  );
   const [failure, setFailure] = useState<string | null>(null);
 
-  const changeStatus: OnStatus = async (slug, status) => {
-    const current = pending.get(slug) ?? list.applications.find((a) => a.slug === slug)?.status;
-    if (current === status) return;
+  const changeStatus: OnStatus = (slug, status) => {
+    if (shown.find((application) => application.slug === slug)?.status === status) return;
     setFailure(null);
-    setPending((before) => new Map(before).set(slug, status));
-    const code = await sendStatus(slug, status);
-    if (code) setFailure(statusFailureText(code));
-    // The page gets its data again, so the board shows what the API holds.
-    startDrawing(() => router.refresh());
-    setPending((before) => {
-      const after = new Map(before);
-      if (after.get(slug) === status) after.delete(slug);
-      return after;
+    startChange(async () => {
+      showStatus({ slug, status });
+      const code = await sendStatus(slug, status);
+      // The page gets its data again, so the board shows what the API holds. An update after an
+      // await needs its own startTransition to stay in this transition.
+      startChange(() => {
+        if (code) setFailure(statusFailureText(code));
+        router.refresh();
+      });
     });
   };
 
   const byStatus = new Map<Status, ApplicationSummary[]>(
     [...OPEN_STATUSES, ...FINISHED_STATUSES].map((status) => [status, []]),
   );
-  const shown = list.applications.map((application) => {
-    const status = pending.get(application.slug);
-    return status ? { ...application, status } : application;
-  });
   for (const application of shown) {
     // An application with no permitted status shows in the first column, with its warning.
     byStatus.get(application.status ?? "analyzed")?.push(application);
