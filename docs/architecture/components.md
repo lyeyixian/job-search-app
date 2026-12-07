@@ -200,7 +200,7 @@ flowchart TB
 | Component | Job |
 |---|---|
 | Pages | One server component per feature in the spec. Gets data through the API client. |
-| Components | The shared UI parts from shadcn/ui: menu, board, tables, tabs, filters, PDF view. The board is a client component. It moves a card at once, sends the change through the API proxy, and gets the page data again. |
+| Components | The shared UI parts from shadcn/ui: menu, board, tables, tabs, filters, PDF view. The board is a client component. It moves a card at once, sends the change through the API proxy, and gets the page data again. Each card that moves slides from its old place with the Web Animations API, unless the device asks for reduced motion. |
 | Markdown view | Turns a note body into HTML. Uses the link table from the API to make each link. |
 | API client | Typed functions for each endpoint. Its types are generated from the OpenAPI document. |
 | API proxy | Forwards a request for `/api/*` to the API: Refresh, a change of status, the resume PDF, the docs page, and the MCP requests of Claude Code. |

@@ -1,24 +1,35 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type DragEvent, useOptimistic, useState, useTransition } from "react";
+import { type DragEvent, useOptimistic, useRef, useState, useTransition } from "react";
 import type { ApplicationList, ApplicationSummary, GetApplicationsParams } from "@/api/client";
 import { ApplicationCard } from "./application-card";
 import { BoardFilters } from "./board-filters";
 import { FINISHED_STATUSES, OPEN_STATUSES, STATUS_LABEL, type Status } from "./labels";
 import { CARD_DRAG_TYPE, sendStatus, statusFailureText } from "./status-change";
+import { useCardMotion } from "./use-card-motion";
 
 type OnStatus = (slug: string, status: Status) => void;
 
-/** The props that let a column or a group take a dropped card. */
+/**
+ * The props that let a column or a group take a dropped card. While a card is over it, the target
+ * has `data-drop-target`, which its classes use for a highlight.
+ */
 function dropTarget(status: Status, onStatus: OnStatus) {
   return {
-    onDragOver: (event: DragEvent) => {
+    onDragOver: (event: DragEvent<HTMLElement>) => {
       if (!event.dataTransfer.types.includes(CARD_DRAG_TYPE)) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = "move";
+      event.currentTarget.dataset.dropTarget = "";
     },
-    onDrop: (event: DragEvent) => {
+    onDragLeave: (event: DragEvent<HTMLElement>) => {
+      // A move onto a card inside the target is not a leave.
+      if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+      delete event.currentTarget.dataset.dropTarget;
+    },
+    onDrop: (event: DragEvent<HTMLElement>) => {
+      delete event.currentTarget.dataset.dropTarget;
       const slug = event.dataTransfer.getData(CARD_DRAG_TYPE);
       if (!slug) return;
       event.preventDefault();
@@ -26,6 +37,9 @@ function dropTarget(status: Status, onStatus: OnStatus) {
     },
   };
 }
+
+const DROP_HIGHLIGHT =
+  "transition-[background-color,box-shadow] duration-200 data-[drop-target]:bg-secondary data-[drop-target]:ring-2 data-[drop-target]:ring-ring";
 
 function CardList({ applications, onStatus }: { applications: ApplicationSummary[]; onStatus: OnStatus }) {
   if (applications.length === 0) {
@@ -69,17 +83,24 @@ export function Board({ list, chosen }: { list: ApplicationList; chosen: GetAppl
       ),
   );
   const [failure, setFailure] = useState<string | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const captureCards = useCardMotion(boardRef);
 
   const changeStatus: OnStatus = (slug, status) => {
     if (shown.find((application) => application.slug === slug)?.status === status) return;
     setFailure(null);
+    captureCards();
     startChange(async () => {
       showStatus({ slug, status });
       const code = await sendStatus(slug, status);
       // The page gets its data again, so the board shows what the API holds. An update after an
       // await needs its own startTransition to stay in this transition.
       startChange(() => {
-        if (code) setFailure(statusFailureText(code));
+        if (code) {
+          // The card slides back to where it was.
+          captureCards();
+          setFailure(statusFailureText(code));
+        }
         router.refresh();
       });
     });
@@ -95,7 +116,7 @@ export function Board({ list, chosen }: { list: ApplicationList; chosen: GetAppl
   const cards = (status: Status) => byStatus.get(status) ?? [];
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div ref={boardRef} className="flex min-w-0 flex-col gap-4">
       <BoardFilters choices={list.choices} chosen={chosen} />
 
       {failure ? (
@@ -119,7 +140,7 @@ export function Board({ list, chosen }: { list: ApplicationList; chosen: GetAppl
             aria-labelledby={`column-${status}`}
             data-testid={`column-${status}`}
             {...dropTarget(status, changeStatus)}
-            className="flex w-[85vw] max-w-sm shrink-0 snap-start flex-col gap-3 rounded-xl bg-muted p-3 md:w-auto md:max-w-none"
+            className={`flex w-[85vw] max-w-sm shrink-0 snap-start flex-col gap-3 rounded-xl bg-muted p-3 md:w-auto md:max-w-none ${DROP_HIGHLIGHT}`}
           >
             <div className="flex items-center justify-between px-1">
               <h2 id={`column-${status}`} className="font-semibold text-sm">
@@ -154,7 +175,7 @@ export function Board({ list, chosen }: { list: ApplicationList; chosen: GetAppl
               aria-labelledby={`group-${status}`}
               data-testid={`group-${status}`}
               {...dropTarget(status, changeStatus)}
-              className="flex flex-col gap-2"
+              className={`flex flex-col gap-2 rounded-lg p-1 ${DROP_HIGHLIGHT}`}
             >
               <h3 id={`group-${status}`} className="px-1 text-muted-foreground text-sm">
                 {STATUS_LABEL[status]}

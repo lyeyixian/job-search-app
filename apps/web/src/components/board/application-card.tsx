@@ -34,10 +34,14 @@ export function ApplicationCard({
       onDragStart={(event) => {
         event.dataTransfer.setData(CARD_DRAG_TYPE, slug);
         event.dataTransfer.effectAllowed = "move";
+        event.currentTarget.dataset.dragging = "";
+      }}
+      onDragEnd={(event) => {
+        delete event.currentTarget.dataset.dragging;
       }}
       data-testid="board-card"
       data-slug={slug}
-      className="rounded-lg border bg-card text-card-foreground shadow-xs hover:border-ring"
+      className="relative cursor-grab rounded-lg border bg-card text-card-foreground shadow-xs transition-[border-color,box-shadow,opacity] duration-200 hover:border-ring hover:shadow-md active:cursor-grabbing data-[dragging]:opacity-40"
     >
       <Link
         href={`/applications/${slug}`}
