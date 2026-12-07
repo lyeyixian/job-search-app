@@ -65,3 +65,38 @@ test("application-board 12: a change that the app cannot save", async ({ page })
   await expect(card(column(page, "analyzed"), SLUG)).toBeVisible();
   await expect(card(column(page, "applied"), SLUG)).toHaveCount(0);
 });
+
+test("application-board 13: see a card move", async ({ page, isMobile }) => {
+  await page.goto("/applications");
+  const boardCard = page.locator(`[data-testid="board-card"][data-slug="${SLUG}"]`);
+  const moving = () => boardCard.evaluate((element) => element.getAnimations().length > 0);
+  // The drag events need React to be listening.
+  await expect
+    .poll(() => boardCard.evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps"))))
+    .toBe(true);
+
+  if (!isMobile) {
+    // The drag in steps, so the test can look at the board in the middle of it.
+    const transfer = await page.evaluateHandle(() => new DataTransfer());
+    await boardCard.dispatchEvent("dragstart", { dataTransfer: transfer });
+    await column(page, "applied").dispatchEvent("dragover", { dataTransfer: transfer });
+    await expect(boardCard).toHaveAttribute("data-dragging", "");
+    await expect(column(page, "applied")).toHaveAttribute("data-drop-target", "");
+    await expect(boardCard).toHaveCSS("opacity", "0.4");
+
+    await column(page, "applied").dispatchEvent("drop", { dataTransfer: transfer });
+    await expect.poll(moving).toBe(true);
+    await expect(card(column(page, "applied"), SLUG)).toBeVisible();
+    await expect(column(page, "applied")).not.toHaveAttribute("data-drop-target");
+  } else {
+    await statusMenu(page, SLUG).selectOption("applied");
+    await expect.poll(moving).toBe(true);
+    await expect(card(column(page, "applied"), SLUG)).toBeVisible();
+  }
+
+  // With reduced motion the card goes to its column with no slide.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await statusMenu(page, SLUG).selectOption("interviewing");
+  await expect(card(column(page, "interviewing"), SLUG)).toBeVisible();
+  expect(await moving()).toBe(false);
+});
