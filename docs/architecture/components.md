@@ -69,17 +69,17 @@ flowchart TB
 | Component | Job |
 |---|---|
 | Routes | The HTTP endpoints, one file per resource. Holds no vault logic. A change goes through the service layer. |
-| MCP server | `apps/api/src/mcp/`. The tools `find_applications` and `set_application_status` at `/api/mcp`, over Streamable HTTP with no session. A new server answers each request. Not part of the OpenAPI document. |
+| MCP server | `apps/api/src/mcp/`. The tools at `/api/mcp`: `find_applications` and `set_application_status` for the applications, `get_watchlist`, `get_company_listings`, `save_listings`, `record_sweep`, `update_watchlist` and `add_company` for `/scan`, and `get_listing` and `link_application` for `/fit --listing`. Over Streamable HTTP with no session. A new server answers each request. Not part of the OpenAPI document. |
 | Service layer | `apps/api/src/service/`. Each change and each search that both the routes and the MCP server run. Returns a result with a problem code, so each caller maps it to its own errors. |
 | Schemas | A Zod schema for each request and response. The one source for validation, types and docs. |
 | OpenAPI | Builds the OpenAPI document from the routes and the schemas. Serves it with a docs page. |
 | Queries | The only way the HTTP layer reads the index. Returns the data for one endpoint. |
-| Index store | Owns the one index. Builds a new one, saves its structured data to the structured store, reads the data back into the index, and swaps the index in as one step. Sets a status in the structured store, then reads the data back. A load and a change of status run one at a time. |
+| Index store | Owns the one index. Builds a new one, saves its structured data to the structured store, reads the data back into the index, and swaps the index in as one step. Runs each write, such as a status or the listings of a sweep, on the structured store, then reads the data back. A load and a write run one at a time. |
 | Sync | Runs `git pull` in `VAULT_PATH` and reports the result. Does not pull a folder that is not a git clone, or a clone with no remote. |
 | Parser | Reads each file into frontmatter and a parsed body, and finds the `[[wikilinks]]` of the body. |
 | Schema check | Checks the frontmatter of each note that has a page against the vault's rules and returns warnings. Never throws. |
 | Link resolver | Resolves each link to a note or an achievement, marks missing targets, builds backlinks. |
-| Structured store | `apps/api/src/db/`. Replaces all the structured data in Postgres in one transaction, and reads it back from one snapshot. Keeps the status that the database owns. The vault module knows it only as the `StructuredStore` interface. |
+| Structured store | `apps/api/src/db/`. Replaces the data of the applications in Postgres in one transaction, and reads all the data back from one snapshot. Keeps the status that the database owns. Imports the market scan one time, into an empty database, and writes it after that. The vault module knows it only as the `StructuredStore` interface. |
 
 ## What the database holds
 
@@ -92,19 +92,37 @@ The structured data of the vault. The prose stays in the notes. See
 | `applications` | Application. The keys of the frontmatter of `posting.md`, checked, and their warnings. |
 | `fit_requirements` | Row of the requirements table of a fit analysis. The evidence cell stays as text. |
 | `fit_gaps` | Gap of a fit analysis, with its bridging action |
-| `listing_index_rows` | Row of a company index |
-| `sweeps` | Day in the sweep log of a company index |
+| `companies` | Company of the market scan, with its watchlist entry |
+| `listings` | Listing record: the frontmatter and the posting as the first sweep fetched it |
+| `listing_index_rows` | Listing in the index of a company: the triage, the reason, the days and the state |
+| `sweeps` | Entry of the sweep log of a company: the day and the text |
 
 A value that breaks the vault's rules is `null` in its column, and its warning is in the
-`warnings` column. Until the skills write to the database, the API copies this data from the
-vault on each load ([ADR-0025](../adr/0025-copy-the-structured-data-on-each-load.md)). The pages
-read the copy that the database returned, which the index holds in memory until the next load.
+`warnings` column. The API copies the data of the applications from the vault on each load
+([ADR-0025](../adr/0025-copy-the-structured-data-on-each-load.md)). The pages read the copy that
+the database returned, which the index holds in memory until the next load.
+
+The database owns the market scan ([ADR-0028](../adr/0028-the-database-owns-the-market-scan.md),
+[ADR-0032](../adr/0032-the-database-owns-the-watchlist.md)). The first load into a database with
+no row in `companies` imports the watchlist, the listing records, the company indexes and the
+sweep logs of the vault. After that, a load does not read `search/market/` of the vault, and only
+the MCP tools and the watchlist routes change the market scan. The index builds a note for each
+listing record, for each company index and for the watchlist from the data, so that the links,
+the backlinks and the warnings work as they did with the files. The import marks a job board as
+`needsBrowser` when its rendering says that the board is client-rendered or needs a browser, and
+does not say that no browser is needed. It adds the text after the web address of the `board`
+item to the rendering.
 
 The status is the exception ([ADR-0027](../adr/0027-the-database-owns-the-status.md)). A load
 keeps the status of each application that already has a status in the database, and drops the
 warning of the status in the file. An application with no valid status in the database takes
-the status of its file. A save and a change of status take the same Postgres advisory lock, so a
-save never writes over a status that a change made while the save ran.
+the status of its file. Each write takes the same Postgres advisory lock, so a save never writes
+over a status or a scan that a different write made while the save ran.
+
+A write of a scan gives the same result if it runs again. `save_listings` writes a listing record
+only for a new listing, and never changes one that is there. `record_sweep` sets each open
+listing that the sweep did not find to `closed`, or to `unknown` when the recipe changed, and
+replaces the entry of the same day in the sweep log.
 
 ## How a link resolves
 

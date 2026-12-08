@@ -96,8 +96,8 @@ flowchart TB
 | Web | Next.js, TypeScript | Renders each page on the server from API data. Forwards `/api/*` from the browser to the API. Holds no data. |
 | API | Hono on Node, TypeScript | The REST API and the MCP server. Owns the vault clone and the vault index. Serves the OpenAPI document and the docs page. |
 | Vault index | A TypeScript object in the API's memory | Holds every parsed note, its links, its backlinks and its warnings, and the structured data as the database last returned it |
-| Database | PostgreSQL with pgvector | Holds the structured data: the frontmatter of each application, the tables of each fit analysis, the rows of each company index and the sweep days. Owns the status of each application. |
-| Claude Code | Claude Code on the owner's Mac | Finds applications and sets a status through the MCP tools |
+| Database | PostgreSQL with pgvector | Holds the structured data: the frontmatter of each application and the tables of each fit analysis. Owns the status of each application, and all of the market scan: the watchlist, the listing records, the company indexes and the sweep log. |
+| Claude Code | Claude Code on the owner's Mac | Finds applications and sets a status, and runs `/scan` and `/fit --listing`, through the MCP tools |
 | Vault clone | A git working copy on a volume | The server's copy of the vault, pulled with the deploy key |
 | tailscale serve | Tailscale on the host | Gives the app HTTPS and keeps it private to the tailnet |
 
@@ -126,14 +126,18 @@ Each step gets its own design and its own decision records before work starts.
      the status ([ADR-0027](../adr/0027-the-database-owns-the-status.md)).
    - Later, with the worker: the database owns all the structured data, and the skills save
      through tools such as `save_fit_analysis`.
-3. Run a scan from the app, in the worker
-   ([ADR-0019](../adr/0019-a-worker-runs-the-vault-skills-on-request.md)). The plan for the
-   worker, not decided yet:
-   - A job saves each step when the step is done. A scan writes one row for each company.
-   - A retry skips the steps that are done. Each write gives the same result if it runs again.
-   - The worker takes a job with `SELECT ... FOR UPDATE SKIP LOCKED`.
-   - Each agent run has a limit on its turns (`maxTurns`).
-   - One agent runs each job. No agent starts other agents.
+3. Run a scan of one company from the app, in the worker
+   ([ADR-0019](../adr/0019-a-worker-runs-the-vault-skills-on-request.md)).
+   - Done: the database owns the market scan and the watchlist
+     ([ADR-0028](../adr/0028-the-database-owns-the-market-scan.md),
+     [ADR-0032](../adr/0032-the-database-owns-the-watchlist.md)). `/scan` and `/fit --listing`
+     read and save through MCP tools. The app edits the watchlist.
+   - Next: the worker. A jobs table with durable steps
+     ([ADR-0029](../adr/0029-a-jobs-table-with-durable-steps.md)), server-sent events for a
+     running job ([ADR-0030](../adr/0030-server-sent-events-for-a-running-job.md)), and limits
+     of 60 turns and $3 for each company and $10 for a job
+     ([ADR-0031](../adr/0031-limits-on-a-worker-scan.md)). One agent runs each step. No agent
+     starts other agents.
 4. Find companies outside the watchlist.
 
 ### Backlog
