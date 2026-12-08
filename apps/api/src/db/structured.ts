@@ -1,11 +1,5 @@
 import { and, asc, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
-import type {
-  CompanyRecord,
-  ListingInput,
-  SaveListingsResult,
-  SweepRecord,
-  WatchlistRecord,
-} from "../vault/market.js";
+import type { CompanyRecord, ListingInput, SaveListingsResult, SweepRecord, WatchlistRecord } from "../vault/market.js";
 import { slugOf } from "../vault/market.js";
 import type { Status } from "../vault/schema.js";
 import type { ApplicationRecord, FitTables, StructuredData, StructuredStore } from "../vault/structured.js";
@@ -287,9 +281,7 @@ export class PostgresStructuredStore implements StructuredStore {
         .from(companies)
         .where(or(eq(companies.slug, slug), sql`lower(${companies.name}) = lower(${name.trim()})`));
       if (taken) return null;
-      await tx
-        .insert(companies)
-        .values({ slug, name: name.trim(), onWatchlist: true, ...watchlistColumns(watchlist) });
+      await tx.insert(companies).values({ slug, name: name.trim(), onWatchlist: true, ...watchlistColumns(watchlist) });
       return slug;
     });
   }

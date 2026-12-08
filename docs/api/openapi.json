@@ -1789,7 +1789,7 @@
             "items": {
               "$ref": "#/components/schemas/CompanySummary"
             },
-            "description": "Each company that has a listing index, in the order of the names."
+            "description": "Each company of the market scan, in the order of the names."
           }
         },
         "required": [
@@ -1826,7 +1826,7 @@
               "null"
             ],
             "format": "date",
-            "description": "The day in the watchlist. If the watchlist has none, the newest day of the sweep log.",
+            "description": "The newest day of the sweep log. `null` if the company has no sweep.",
             "example": "2026-10-20"
           },
           "openShortlisted": {
@@ -1861,62 +1861,7 @@
             "example": "Example Co"
           },
           "watchlist": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "mode": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "enum": [
-                  "active",
-                  "watch",
-                  null
-                ]
-              },
-              "lastSwept": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date",
-                "description": "The day of the last sweep.",
-                "example": "2026-10-20"
-              },
-              "board": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "uri",
-                "description": "The web address of the job board.",
-                "example": "https://example.com/careers"
-              },
-              "notes": {
-                "type": "string",
-                "description": "The notes about the company, as markdown. Can be empty."
-              },
-              "pay": {
-                "type": "string",
-                "description": "The note about the pay, as markdown. Can be empty."
-              },
-              "remote": {
-                "type": "string",
-                "description": "The note about remote work, as markdown. Can be empty."
-              }
-            },
-            "required": [
-              "mode",
-              "lastSwept",
-              "board",
-              "notes",
-              "pay",
-              "remote"
-            ],
-            "description": "What the watchlist says about the company, without the instructions for a sweep. `null` if the company is not on the watchlist."
+            "$ref": "#/components/schemas/Watchlist"
           },
           "sweeps": {
             "type": "array",
@@ -1953,6 +1898,75 @@
           "listings",
           "links"
         ]
+      },
+      "Watchlist": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "active",
+              "watch",
+              null
+            ]
+          },
+          "lastSwept": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The day of the last sweep.",
+            "example": "2026-10-20"
+          },
+          "board": {
+            "type": "string",
+            "description": "The web address of the job board. Can be empty.",
+            "example": "https://example.com/careers"
+          },
+          "recipe": {
+            "type": "string",
+            "description": "The query parameters that work on the job board, as markdown."
+          },
+          "rendering": {
+            "type": "string",
+            "description": "How a sweep gets the results and the bodies, as markdown."
+          },
+          "needsBrowser": {
+            "type": "boolean",
+            "description": "True if a sweep needs a real browser for this job board."
+          },
+          "notes": {
+            "type": "string",
+            "description": "The notes about the company, as markdown. Can be empty."
+          },
+          "pay": {
+            "type": "string",
+            "description": "The note about the pay, as markdown. Can be empty."
+          },
+          "remote": {
+            "type": "string",
+            "description": "The note about remote work, as markdown. Can be empty."
+          }
+        },
+        "required": [
+          "mode",
+          "lastSwept",
+          "board",
+          "recipe",
+          "rendering",
+          "needsBrowser",
+          "notes",
+          "pay",
+          "remote"
+        ],
+        "description": "What the watchlist says about the company. `null` if the company is not on the watchlist."
       },
       "CompanyListing": {
         "allOf": [
@@ -2184,6 +2198,84 @@
           "backlinks"
         ],
         "description": "One listing record. `triage`, `reason`, `lastSeen`, `state` and `application` come from the company index."
+      },
+      "CompanyRef": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ]
+      },
+      "WatchlistChange": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string",
+            "description": "The web address of the job board. Can be empty.",
+            "example": "https://example.com/careers"
+          },
+          "recipe": {
+            "type": "string",
+            "description": "The query parameters that work on the job board, as markdown."
+          },
+          "rendering": {
+            "type": "string",
+            "description": "How a sweep gets the results and the bodies, as markdown."
+          },
+          "needsBrowser": {
+            "type": "boolean",
+            "description": "True if a sweep needs a real browser for this job board."
+          },
+          "notes": {
+            "type": "string",
+            "description": "The notes about the company, as markdown. Can be empty."
+          },
+          "pay": {
+            "type": "string",
+            "description": "The note about the pay, as markdown. Can be empty."
+          },
+          "remote": {
+            "type": "string",
+            "description": "The note about remote work, as markdown. Can be empty."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "active",
+              "watch"
+            ]
+          }
+        },
+        "description": "The fields to change. A field that is left out keeps its value."
+      },
+      "NewCompany": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/WatchlistChange"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "example": "Acme Labs"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        ],
+        "description": "A company for the watchlist. The mode is `active` if it is left out."
       },
       "Direction": {
         "type": "object",
@@ -2948,6 +3040,65 @@
             }
           }
         }
+      },
+      "post": {
+        "operationId": "addCompany",
+        "summary": "Add a company to the watchlist",
+        "tags": [
+          "Market scan"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCompany"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The company with its new watchlist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyRef"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The job board is not a web address (`invalid_board`), or the body is wrong (`invalid_request`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A company with the same name is on the watchlist. Code `company_exists`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The API has no vault index yet. Code `index_not_ready`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/companies/{company}": {
@@ -3048,6 +3199,80 @@
           },
           "404": {
             "description": "The company has no such listing. Code `note_not_found`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The API has no vault index yet. Code `index_not_ready`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/companies/{company}/watchlist": {
+      "put": {
+        "operationId": "updateWatchlist",
+        "summary": "Change the watchlist of one company",
+        "tags": [
+          "Market scan"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The folder of the company in the market scan.",
+              "example": "example-co"
+            },
+            "required": true,
+            "description": "The folder of the company in the market scan.",
+            "name": "company",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The company with its new watchlist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyRef"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The job board is not a web address (`invalid_board`), or the body is wrong (`invalid_request`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No company has the folder. Code `note_not_found`.",
             "content": {
               "application/problem+json": {
                 "schema": {

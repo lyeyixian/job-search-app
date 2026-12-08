@@ -1,7 +1,7 @@
 import type { Gap, Grade, RequirementKind } from "./fit.js";
+import type { CompanyRecord, ListingRecord, MarketWriter, SweepRecord } from "./market.js";
 import type { Note } from "./parser.js";
 import type { ApplicationDetailFrontmatter, ApplicationFrontmatter, Status, Warning } from "./schema.js";
-import type { CompanyRecord, ListingRecord, MarketWriter, SweepRecord } from "./market.js";
 import type { ListingState, Triage } from "./shortlist.js";
 
 /** The checked frontmatter of one application, as the database keeps it. */

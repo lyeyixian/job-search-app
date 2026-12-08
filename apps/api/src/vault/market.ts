@@ -1,8 +1,8 @@
 import { splitTitle } from "./experience.js";
 import { findLinks, type Note, parseNote } from "./parser.js";
 import { checkDay } from "./schema.js";
-import { COMPANY_INDEX, INDEX_TITLE } from "./shortlist.js";
 import type { Triage } from "./shortlist.js";
+import { COMPANY_INDEX, INDEX_TITLE } from "./shortlist.js";
 import type { IndexRecord, Notes, StructuredData } from "./structured.js";
 import { enumValue } from "./table.js";
 
@@ -155,9 +155,7 @@ function sweepLog(body: string): SweepRecord[] {
     const day = checkDay(match?.[1]);
     if (day) entries.set(day, [entries.get(day), match?.[2]?.trim() ?? ""].filter(Boolean).join(" "));
   }
-  return [...entries]
-    .map(([day, log]) => ({ day, log }))
-    .sort((a, b) => b.day.localeCompare(a.day));
+  return [...entries].map(([day, log]) => ({ day, log })).sort((a, b) => b.day.localeCompare(a.day));
 }
 
 function indexName(note: Note, slug: string): string {
@@ -199,7 +197,12 @@ export function extractMarket(notes: Notes): Pick<StructuredData, "companies" | 
     }
     const listing = LISTING.exec(path);
     if (listing?.[1] && listing[2] && path !== WATCHLIST) {
-      listings.push({ company: listing[1], slug: listing[2], frontmatter: plain(note.frontmatter), body: note.body.trim() });
+      listings.push({
+        company: listing[1],
+        slug: listing[2],
+        frontmatter: plain(note.frontmatter),
+        body: note.body.trim(),
+      });
     }
   }
 
@@ -217,7 +220,8 @@ export function extractMarket(notes: Notes): Pick<StructuredData, "companies" | 
   }
   // A listing record of a folder with no index or watchlist entry still has a company.
   for (const { company } of listings) {
-    if (!companies.has(company)) companies.set(company, { slug: company, name: company, lastSwept: null, watchlist: null });
+    if (!companies.has(company))
+      companies.set(company, { slug: company, name: company, lastSwept: null, watchlist: null });
   }
   return { companies, listings, sweeps };
 }

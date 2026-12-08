@@ -2,8 +2,21 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 import { findApplications, type Result, setApplicationStatus } from "../service/applications.js";
+import {
+  addCompany,
+  getCompanyListings,
+  getListingRecord,
+  getWatchlist,
+  linkApplication,
+  recordSweep,
+  saveListings,
+  today,
+  updateWatchlist,
+} from "../service/market.js";
 import type { ApplicationSummary } from "../vault/applications.js";
+import { MODES } from "../vault/market.js";
 import { STATUSES } from "../vault/schema.js";
+import { TRIAGES } from "../vault/shortlist.js";
 import type { VaultStore } from "../vault/store.js";
 
 /** The fields of an application that a tool returns. Enough to name it and to pass its slug on. */
@@ -11,7 +24,7 @@ function brief({ slug, company, title, status, verdict }: ApplicationSummary) {
   return { slug, company, title, status, verdict };
 }
 
-function answer<T>(result: Result<T>, shape: (value: T) => Record<string, unknown>) {
+function answer<T>(result: Result<T, string>, shape: (value: T) => Record<string, unknown>) {
   if (!result.ok) {
     return { isError: true, content: [{ type: "text" as const, text: `${result.code}: ${result.detail}` }] };
   }
@@ -58,6 +71,188 @@ export function createMcpServer(store: VaultStore): McpServer {
     },
     async ({ slug, status }) =>
       answer(await setApplicationStatus(store, slug, status), (application) => ({ application: brief(application) })),
+  );
+
+  const company = z.string().describe("The slug of the company, from get_watchlist, for example 'example-co'.");
+  const day = z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .describe("The day of the sweep as YYYY-MM-DD. Today if left out.");
+  const watchlistFields = {
+    board: z.string().optional().describe("The web address of the job board."),
+    recipe: z.string().optional().describe("The query parameters that work on the job board, as markdown."),
+    rendering: z.string().optional().describe("How a sweep gets the results and the bodies, as markdown."),
+    needsBrowser: z.boolean().optional().describe("True if a sweep needs a real browser for this job board."),
+    notes: z.string().optional().describe("The quirks of the company, as markdown."),
+    pay: z.string().optional().describe("What is known about the pay, as markdown."),
+    remote: z.string().optional().describe("What is known about remote work, as markdown."),
+    mode: z
+      .enum(MODES)
+      .optional()
+      .describe("'active' companies are in a scan of all companies. 'watch' companies are scanned only by name."),
+  };
+
+  server.registerTool(
+    "get_watchlist",
+    {
+      title: "Get the watchlist",
+      description:
+        "Get the watchlist entry of one company, or of each company: the job board, the recipe, the rendering, " +
+        "the quirks, the mode, and the newest entry of the sweep log. A scan reads it before it sweeps a job board.",
+      inputSchema: { company: company.optional().describe("The slug of one company. Leave out for all companies.") },
+      annotations: { readOnlyHint: true },
+    },
+    async (input) => answer(getWatchlist(store, input.company), (companies) => ({ companies })),
+  );
+
+  server.registerTool(
+    "get_company_listings",
+    {
+      title: "Get the listings of a company",
+      description:
+        "Get each listing that the market scan has for one company, with its triage, reason, first-seen and " +
+        "last-seen days, state and application. A scan compares the job board with this list.",
+      inputSchema: { company },
+      annotations: { readOnlyHint: true },
+    },
+    async (input) =>
+      answer(getCompanyListings(store, input.company), (listings) => ({
+        listings: listings.map(({ warnings: _warnings, application, ...row }) => ({
+          ...row,
+          application: application?.slug ?? null,
+        })),
+      })),
+  );
+
+  server.registerTool(
+    "save_listings",
+    {
+      title: "Save the listings of a sweep",
+      description:
+        "Save listings that a sweep found on a job board, with the triage of each. A new listing needs its full body, " +
+        "which is saved one time and never changed. A listing that is there gets the new triage, reason and last-seen " +
+        "day. Save in batches of about 10 while you triage, so that a stop keeps the work. Running the same save again " +
+        "gives the same result.",
+      inputSchema: {
+        company,
+        day,
+        listings: z
+          .array(
+            z.object({
+              slug: z.string().describe("'<kebab-title>-<board-id>', for example 'backend-engineer-1001'."),
+              title: z.string(),
+              level: z.string().describe("The level label from the job board, not your opinion."),
+              triage: z.enum(TRIAGES),
+              reason: z.string().describe("One line that names what decided the triage."),
+              boardId: z.string().optional(),
+              url: z.string().optional().describe("The web address of the listing on the job board."),
+              region: z.string().optional().describe("'sg', 'remote' or the slug of a different place."),
+              body: z
+                .string()
+                .optional()
+                .describe(
+                  "The job body verbatim as fetched, as markdown, without the title. Needed for a new listing.",
+                ),
+            }),
+          )
+          .max(50),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async (input) =>
+      answer(await saveListings(store, input.company, input.day ?? today(), input.listings), (result) => result),
+  );
+
+  server.registerTool(
+    "record_sweep",
+    {
+      title: "Record a sweep",
+      description:
+        "Call this once at the end of a sweep, after each listing is saved. Adds the entry to the sweep log, and sets " +
+        "each open listing that the sweep did not find to 'closed', or to 'unknown' if the recipe changed since the " +
+        "last sweep. Do not call it for a sweep that stopped before it listed all the results.",
+      inputSchema: {
+        company,
+        day,
+        log: z
+          .string()
+          .describe(
+            "The entry: the recipe exactly, the totals, the bodies fetched, new and gone. One line of markdown.",
+          ),
+        recipeChanged: z.boolean().describe("True if the recipe differs from the recipe in the last sweep entry."),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async (input) =>
+      answer(
+        await recordSweep(store, input.company, input.day ?? today(), input.log, input.recipeChanged),
+        (result) => result,
+      ),
+  );
+
+  server.registerTool(
+    "update_watchlist",
+    {
+      title: "Update the watchlist of a company",
+      description:
+        "Change what the watchlist says about a company, for example a recipe that works now, a new quirk, or a " +
+        "change in how the job board renders. Only the fields that you give change.",
+      inputSchema: { company, ...watchlistFields },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async ({ company: slug, ...change }) =>
+      answer(await updateWatchlist(store, slug, change), (watchlist) => ({ company: watchlist })),
+  );
+
+  server.registerTool(
+    "add_company",
+    {
+      title: "Add a company to the watchlist",
+      description: "Add a company to the watchlist, with the mode 'active' unless you give a different mode.",
+      inputSchema: { name: z.string().min(1).describe("The name of the company."), ...watchlistFields },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    async ({ name, ...watchlist }) => answer(await addCompany(store, name, watchlist), (added) => ({ company: added })),
+  );
+
+  server.registerTool(
+    "get_listing",
+    {
+      title: "Get a listing",
+      description:
+        "Get one listing with its full posting text, its triage and its application. /fit --listing reads the " +
+        "posting from here.",
+      inputSchema: { company, slug: z.string().describe("The slug of the listing, from get_company_listings.") },
+      annotations: { readOnlyHint: true },
+    },
+    async (input) =>
+      answer(
+        getListingRecord(store, input.company, input.slug),
+        ({ warnings: _warnings, application, ...listing }) => ({
+          listing: { ...listing, application: application?.slug ?? null },
+        }),
+      ),
+  );
+
+  server.registerTool(
+    "link_application",
+    {
+      title: "Link a listing to its application",
+      description:
+        "Write the slug of the application that a listing became, after /fit --listing creates the application. " +
+        "Give no application to remove the link.",
+      inputSchema: {
+        company,
+        slug: z.string().describe("The slug of the listing."),
+        application: z.string().nullable().describe("The slug of the application, or null."),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async (input) =>
+      answer(await linkApplication(store, input.company, input.slug, input.application), ({ slug, application }) => ({
+        listing: { slug, application: application?.slug ?? null },
+      })),
   );
 
   return server;

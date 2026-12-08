@@ -1,8 +1,8 @@
+import { splitTitle } from "./experience.js";
 import type { VaultIndex } from "./load.js";
 import { type CompanyRecord, MODES, type Mode, slugOf, type WatchlistRecord } from "./market.js";
 import { checkDay, checkNote, type Warning } from "./schema.js";
 import { type IndexRow, indexRows, type ListingState, type Promotion, type Triage } from "./shortlist.js";
-import { splitTitle } from "./experience.js";
 
 export { MODES, type Mode };
 
@@ -145,8 +145,7 @@ export function getListing(index: VaultIndex, company: string, slug: string): Li
   const url = text(frontmatter.url);
   return {
     company,
-    companyName:
-      row?.companyName ?? index.structured.companies.get(company)?.name ?? company,
+    companyName: row?.companyName ?? index.structured.companies.get(company)?.name ?? company,
     slug,
     title: text(frontmatter.title) ?? title ?? row?.title ?? slug,
     region: text(frontmatter.region),

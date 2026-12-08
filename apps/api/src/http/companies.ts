@@ -1,4 +1,5 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { addCompany, updateWatchlist, type WatchlistView } from "../service/market.js";
 import { getCompanies, getCompany, getListing, MODES } from "../vault/companies.js";
 import { linksOf, noteLinks, notePath } from "../vault/links.js";
 import { LISTING_STATES, TRIAGES } from "../vault/shortlist.js";
@@ -31,10 +32,7 @@ export const CompanyListSchema = z
               .openapi({ description: "The folder of the company in the market scan.", example: "example-co" }),
             name: z.string().openapi({ example: "Example Co" }),
             mode: ModeSchema.openapi({ description: "`null` if the company is not on the watchlist." }),
-            lastSwept: day(
-              "The day in the watchlist. If the watchlist has none, the newest day of the sweep log.",
-              "2026-10-20",
-            ),
+            lastSwept: day("The newest day of the sweep log. `null` if the company has no sweep.", "2026-10-20"),
             openShortlisted: z.int().openapi({
               description: "The number of open listings with the triage `shortlist`.",
               example: 2,
@@ -43,7 +41,7 @@ export const CompanyListSchema = z
           })
           .openapi("CompanySummary"),
       )
-      .openapi({ description: "Each company that has a listing index, in the order of the names." }),
+      .openapi({ description: "Each company of the market scan, in the order of the names." }),
   })
   .openapi("CompanyList");
 
@@ -53,27 +51,47 @@ const CompanyListingSchema = ShortlistListingSchema.extend({
   state: StateSchema,
 }).openapi("CompanyListing");
 
+const WatchlistFields = {
+  board: z.string().openapi({
+    description: "The web address of the job board. Can be empty.",
+    example: "https://example.com/careers",
+  }),
+  recipe: z.string().openapi({ description: "The query parameters that work on the job board, as markdown." }),
+  rendering: z.string().openapi({ description: "How a sweep gets the results and the bodies, as markdown." }),
+  needsBrowser: z.boolean().openapi({ description: "True if a sweep needs a real browser for this job board." }),
+  notes: z.string().openapi({ description: "The notes about the company, as markdown. Can be empty." }),
+  pay: z.string().openapi({ description: "The note about the pay, as markdown. Can be empty." }),
+  remote: z.string().openapi({ description: "The note about remote work, as markdown. Can be empty." }),
+};
+
+const WatchlistSchema = z
+  .object({
+    mode: ModeSchema,
+    lastSwept: day("The day of the last sweep.", "2026-10-20"),
+    ...WatchlistFields,
+  })
+  .openapi("Watchlist");
+
+const WatchlistChangeSchema = z
+  .object({
+    ...Object.fromEntries(Object.entries(WatchlistFields).map(([key, schema]) => [key, schema.optional()])),
+    mode: z.enum(MODES).optional(),
+  } as { [K in keyof typeof WatchlistFields]: z.ZodOptional<(typeof WatchlistFields)[K]> } & {
+    mode: z.ZodOptional<z.ZodEnum<{ active: "active"; watch: "watch" }>>;
+  })
+  .openapi("WatchlistChange", { description: "The fields to change. A field that is left out keeps its value." });
+
+const NewCompanySchema = WatchlistChangeSchema.extend({
+  name: z.string().trim().min(1).openapi({ example: "Acme Labs" }),
+}).openapi("NewCompany", { description: "A company for the watchlist. The mode is `active` if it is left out." });
+
 export const CompanySchema = z
   .object({
     slug: z.string().openapi({ example: "example-co" }),
     name: z.string().openapi({ example: "Example Co" }),
-    watchlist: z
-      .object({
-        mode: ModeSchema,
-        lastSwept: day("The day of the last sweep.", "2026-10-20"),
-        board: z.url().nullable().openapi({
-          description: "The web address of the job board.",
-          example: "https://example.com/careers",
-        }),
-        notes: z.string().openapi({ description: "The notes about the company, as markdown. Can be empty." }),
-        pay: z.string().openapi({ description: "The note about the pay, as markdown. Can be empty." }),
-        remote: z.string().openapi({ description: "The note about remote work, as markdown. Can be empty." }),
-      })
-      .nullable()
-      .openapi({
-        description:
-          "What the watchlist says about the company, without the instructions for a sweep. `null` if the company is not on the watchlist.",
-      }),
+    watchlist: WatchlistSchema.nullable().openapi({
+      description: "What the watchlist says about the company. `null` if the company is not on the watchlist.",
+    }),
     sweeps: z.array(z.iso.date()).openapi({
       description: "The day of each sweep, newest first.",
       example: ["2026-10-20", "2026-10-08"],
@@ -179,8 +197,61 @@ const getListingRoute = createRoute({
   },
 });
 
+const companyResponse = {
+  description: "The company with its new watchlist.",
+  content: { "application/json": { schema: z.object({ slug: z.string(), name: z.string() }).openapi("CompanyRef") } },
+};
+
+const updateWatchlistRoute = createRoute({
+  method: "put",
+  path: "/companies/{company}/watchlist",
+  operationId: "updateWatchlist",
+  summary: "Change the watchlist of one company",
+  tags: ["Market scan"],
+  request: {
+    params: CompanyParamSchema,
+    body: { content: { "application/json": { schema: WatchlistChangeSchema } }, required: true },
+  },
+  responses: {
+    200: companyResponse,
+    400: {
+      description: "The job board is not a web address (`invalid_board`), or the body is wrong (`invalid_request`).",
+      content: problemContent,
+    },
+    404: { description: "No company has the folder. Code `note_not_found`.", content: problemContent },
+    503: notReady,
+  },
+});
+
+const addCompanyRoute = createRoute({
+  method: "post",
+  path: "/companies",
+  operationId: "addCompany",
+  summary: "Add a company to the watchlist",
+  tags: ["Market scan"],
+  request: { body: { content: { "application/json": { schema: NewCompanySchema } }, required: true } },
+  responses: {
+    201: companyResponse,
+    400: {
+      description: "The job board is not a web address (`invalid_board`), or the body is wrong (`invalid_request`).",
+      content: problemContent,
+    },
+    409: {
+      description: "A company with the same name is on the watchlist. Code `company_exists`.",
+      content: problemContent,
+    },
+    503: notReady,
+  },
+});
+
+const ref = ({ slug, name }: WatchlistView) => ({ slug, name });
+
 export function companyRoutes(store: VaultStore) {
-  return new OpenAPIHono<AppEnv>()
+  return new OpenAPIHono<AppEnv>({
+    defaultHook: (result, c) => {
+      if (!result.success) return problem(c, "invalid_request", "The request does not match the API document.");
+    },
+  })
     .openapi(getCompaniesRoute, (c) => {
       const index = store.index;
       if (!index) {
@@ -211,5 +282,17 @@ export function companyRoutes(store: VaultStore) {
         return problem(c, "note_not_found", `The company ${folder} has no listing with the slug ${slug}.`);
       }
       return c.json({ ...listing, ...noteLinks(index, notePath.listing(folder, slug)) }, 200);
+    })
+    .openapi(updateWatchlistRoute, async (c) => {
+      const { company: slug } = c.req.valid("param");
+      const result = await updateWatchlist(store, slug, c.req.valid("json"));
+      if (!result.ok) return problem(c, result.code, result.detail);
+      return c.json(ref(result.value), 200);
+    })
+    .openapi(addCompanyRoute, async (c) => {
+      const { name, ...watchlist } = c.req.valid("json");
+      const result = await addCompany(store, name, watchlist);
+      if (!result.ok) return problem(c, result.code, result.detail);
+      return c.json(ref(result.value), 201);
     });
 }
