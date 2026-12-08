@@ -18,6 +18,7 @@ and triage.
   companies.
 - [Company listings](company-listings.md). See all the listings of one company, and read one
   listing.
+- [Company scan](company-scan.md). Scan the job board of one company, and watch the scan.
 - [Experience](experience.md). Read the profile, the role notes, the project notes, the stories
   and the skills inventory.
 - [Direction and targets](direction-and-targets.md). Read the direction and the targets.
