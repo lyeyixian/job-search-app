@@ -46,3 +46,14 @@
 - **remote:** office
 - **last-swept:** 2026-10-14
 - **mode:** watch
+
+## Juniper Labs
+
+- **board:** https://example.com/juniper-labs/jobs
+- **recipe:** none yet
+- **rendering:** client-rendered, needs a real browser
+- **quirks:** none
+- **comp:** not known
+- **remote:** remote
+- **last-swept:** never
+- **mode:** active

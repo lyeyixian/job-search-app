@@ -22,13 +22,17 @@ test("company-listings 1: find a company", async ({ page }) => {
   await page.goto("/companies");
 
   await expect(page.getByRole("heading", { level: 1, name: "Companies" })).toBeVisible();
-  await expect(page.getByTestId("companies-count")).toHaveText("4");
+  await expect(page.getByTestId("companies-count")).toHaveText("5");
   await expect(page.getByTestId("company-name")).toHaveText([
     "Example Co",
+    "Juniper Labs",
     "Kestrel Pay",
     "Marlow Freight",
     "Orchard Robotics",
   ]);
+
+  // Juniper Labs is on the watchlist and has no sweep.
+  await expect(companyRow(page, "juniper-labs").getByTestId("company-last-swept")).toContainText("Not swept yet");
 
   // Kestrel Pay has four listings with the triage `shortlist`. One of them is closed.
   const kestrel = companyRow(page, "kestrel-pay");

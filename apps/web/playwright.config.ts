@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const WRITES = /application-board-status\.spec\.ts/;
+const WRITES = /(application-board-status|watchlist)\.spec\.ts/;
 
 // Each test runs at a desktop size and a phone size, against both services on the fixture vault.
 export default defineConfig({

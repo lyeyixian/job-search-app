@@ -6,6 +6,7 @@ import { ApiProblem } from "@/components/api-problem";
 import { MODE_LABEL } from "@/components/board/labels";
 import { CompanyListings } from "@/components/companies/company-listings";
 import { Fact } from "@/components/companies/fact";
+import { EditWatchlist } from "@/components/companies/watchlist-form";
 import { Markdown } from "@/components/markdown";
 import { day } from "@/lib/day";
 
@@ -23,8 +24,16 @@ export default function CompanyPage({ params, searchParams }: PageProps<"/compan
   );
 }
 
-/** What the watchlist says about the company. The instructions for a sweep are not in the data. */
-function Watchlist({ watchlist, links }: { watchlist: NonNullable<Company["watchlist"]>; links: Company["links"] }) {
+/** What the watchlist says about the company. The instructions for a sweep show only in the form. */
+function Watchlist({
+  slug,
+  watchlist,
+  links,
+}: {
+  slug: string;
+  watchlist: NonNullable<Company["watchlist"]>;
+  links: Company["links"];
+}) {
   const { mode, lastSwept, board, notes, pay, remote } = watchlist;
   return (
     <section className="flex flex-col gap-4" aria-labelledby="watchlist-heading" data-testid="company-watchlist">
@@ -36,7 +45,7 @@ function Watchlist({ watchlist, links }: { watchlist: NonNullable<Company["watch
           {mode ? MODE_LABEL[mode] : "None"}
         </Fact>
         <Fact name="Last sweep" testId="watchlist-last-swept">
-          {day(lastSwept)}
+          {lastSwept ? day(lastSwept) : "Not swept yet"}
         </Fact>
         <Fact name="Job board" testId="watchlist-board">
           {board ? (
@@ -59,6 +68,8 @@ function Watchlist({ watchlist, links }: { watchlist: NonNullable<Company["watch
           {remote ? <Markdown links={links}>{remote}</Markdown> : "None"}
         </Fact>
       </dl>
+      {/* A new key remounts the form, so it opens with the values that the page shows. */}
+      <EditWatchlist key={JSON.stringify(watchlist)} company={slug} watchlist={watchlist} />
     </section>
   );
 }
@@ -98,7 +109,7 @@ async function CompanyData({ params, searchParams }: PageProps<"/companies/[comp
     <>
       <h1 className="font-semibold text-2xl tracking-tight">{company.name}</h1>
       {company.watchlist ? (
-        <Watchlist watchlist={company.watchlist} links={company.links} />
+        <Watchlist slug={company.slug} watchlist={company.watchlist} links={company.links} />
       ) : (
         <p className="text-muted-foreground text-sm" data-testid="company-not-watched">
           This company is not on the watchlist.
