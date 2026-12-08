@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { type Company, getCompany } from "@/api/client";
+import { type Company, getCompany, getLatestScan } from "@/api/client";
 import { ApiProblem } from "@/components/api-problem";
 import { MODE_LABEL } from "@/components/board/labels";
 import { CompanyListings } from "@/components/companies/company-listings";
 import { Fact } from "@/components/companies/fact";
+import { ScanPanel } from "@/components/companies/scan-panel";
 import { EditWatchlist } from "@/components/companies/watchlist-form";
 import { Markdown } from "@/components/markdown";
 import { day } from "@/lib/day";
 
-// The feature is docs/features/company-listings.md.
+// The features are docs/features/company-listings.md and docs/features/company-scan.md.
 export default function CompanyPage({ params, searchParams }: PageProps<"/companies/[company]">) {
   return (
     <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col gap-6 p-4 sm:p-6">
@@ -98,7 +99,7 @@ function Sweeps({ sweeps }: { sweeps: string[] }) {
 async function CompanyData({ params, searchParams }: PageProps<"/companies/[company]">) {
   const { company: slug } = await params;
   const { rejected } = await searchParams;
-  const result = await getCompany(slug);
+  const [result, scan] = await Promise.all([getCompany(slug), getLatestScan(slug)]);
   if (!result.ok) {
     if (result.code === "note_not_found") notFound();
     return <ApiProblem code={result.code} traceId={result.traceId} />;
@@ -108,6 +109,13 @@ async function CompanyData({ params, searchParams }: PageProps<"/companies/[comp
   return (
     <>
       <h1 className="font-semibold text-2xl tracking-tight">{company.name}</h1>
+      {company.watchlist ? (
+        <ScanPanel
+          company={company.slug}
+          needsBrowser={company.watchlist.needsBrowser}
+          latest={scan.ok ? scan.data : null}
+        />
+      ) : null}
       {company.watchlist ? (
         <Watchlist slug={company.slug} watchlist={company.watchlist} links={company.links} />
       ) : (
