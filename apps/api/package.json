@@ -7,7 +7,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
     "worker": "node dist/worker.js",
-    "dev:worker": "WORKER_AGENT=fixture MCP_URL=http://localhost:3001/api/mcp tsx watch src/worker.ts",
+    "dev:worker": "tsx watch src/worker.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "openapi": "tsx scripts/write-openapi.ts",

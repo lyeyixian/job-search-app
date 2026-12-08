@@ -21,10 +21,12 @@ if (!config.databaseUrl) {
 
 const database = connect(config.databaseUrl);
 const queue = new PostgresJobQueue(database.db);
-const mcpUrl = process.env.MCP_URL ?? "http://api:3001/api/mcp";
-// The browser tests run the worker with a stand-in for the agent, on the fixture vault.
+const production = process.env.NODE_ENV === "production";
+const mcpUrl = process.env.MCP_URL ?? (production ? "http://api:3001/api/mcp" : "http://localhost:3001/api/mcp");
+// Outside production the worker runs a stand-in for the agent, unless WORKER_AGENT is `sdk`.
+// The browser tests always run the stand-in.
 const agent =
-  process.env.WORKER_AGENT === "fixture"
+  (process.env.WORKER_AGENT ?? (production ? "sdk" : "fixture")) === "fixture"
     ? fixtureScanAgent(mcpUrl, today)
     : sdkScanAgent({
         vaultPath: config.vaultPath,

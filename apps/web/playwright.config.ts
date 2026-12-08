@@ -40,6 +40,8 @@ export default defineConfig({
     {
       // The worker, with a stand-in for the agent. It starts after the API ran the migrations.
       command: "pnpm --filter @job-search/api dev:worker",
+      // A `.env.local` cannot switch the tests to the real agent.
+      env: { ...process.env, WORKER_AGENT: "fixture" } as Record<string, string>,
       wait: { stdout: /worker ready/ },
       stdout: "pipe",
       reuseExistingServer: !process.env.CI,
