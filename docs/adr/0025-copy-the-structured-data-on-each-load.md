@@ -24,5 +24,6 @@ Postgres returned. The files stay the source until the skills write to the datab
 - The skills keep working with no change.
 - A change that the app makes in the database is lost at the next load. A step that lets the app
   change the data must first end the copy for that data. The status is the first such data. See
-  [ADR-0027](0027-the-database-owns-the-status.md).
+  [ADR-0027](0027-the-database-owns-the-status.md). The market scan is the second. See
+  [ADR-0028](0028-the-database-owns-the-market-scan.md).
 - The cut-over is a later decision: the skills write the database, and the files lose the data.

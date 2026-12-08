@@ -23,7 +23,8 @@ The structured data moves to a database. The prose stays in the vault. The data 
 - The rows and the sweep log of each company index. `search/market/shortlist.md` becomes a query.
 
 These stay in the vault: the posting text, the verdict and direction paragraphs, `resume.yaml`,
-the listing records, and all of `experience/`.
+the listing records, and all of `experience/`. The listing records move to the database too. See
+[ADR-0028](0028-the-database-owns-the-market-scan.md).
 
 ## Consequences
 

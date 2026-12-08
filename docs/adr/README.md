@@ -32,3 +32,4 @@ file that replaces it.
 | [0025](0025-copy-the-structured-data-on-each-load.md) | Copy the structured data from the vault on each load | Accepted |
 | [0026](0026-one-service-layer-and-task-shaped-mcp-tools.md) | One service layer, and task-shaped MCP tools | Accepted |
 | [0027](0027-the-database-owns-the-status.md) | The database owns the status of an application | Accepted |
+| [0028](0028-the-database-owns-the-market-scan.md) | The database owns the market scan | Accepted |
