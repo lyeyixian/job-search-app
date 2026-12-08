@@ -32,12 +32,12 @@ test("company-listings 1: find a company", async ({ page }) => {
 
   // Kestrel Pay has four listings with the triage `shortlist`. One of them is closed.
   const kestrel = companyRow(page, "kestrel-pay");
-  await expect(kestrel.getByTestId("company-mode")).toHaveText("Active");
+  await expect(kestrel.getByTestId("company-mode")).toHaveText("Scan");
   await expect(kestrel.getByTestId("company-last-swept")).toContainText("18 Oct 2026");
   await expect(kestrel.getByTestId("company-shortlisted")).toContainText("3");
 
   const marlow = companyRow(page, "marlow-freight");
-  await expect(marlow.getByTestId("company-mode")).toHaveText("Watch");
+  await expect(marlow.getByTestId("company-mode")).toHaveText("Don't scan");
   await expect(marlow.getByTestId("company-last-swept")).toContainText("14 Oct 2026");
   await expect(marlow.getByTestId("company-shortlisted")).toContainText("0");
   await expectNoSidewaysScroll(page);
@@ -137,7 +137,7 @@ test("company-listings 5: see which listings I promoted", async ({ page }) => {
 test("company-listings 6: read what the watchlist says about the company", async ({ page }) => {
   await page.goto("/companies/example-co");
 
-  await expect(page.getByTestId("watchlist-mode")).toHaveText("Active");
+  await expect(page.getByTestId("watchlist-mode")).toHaveText("Scan");
   await expect(page.getByTestId("watchlist-last-swept")).toHaveText("20 Oct 2026");
   const board = page.getByTestId("watchlist-board").getByRole("link");
   await expect(board).toHaveAttribute("href", "https://example.com/careers");

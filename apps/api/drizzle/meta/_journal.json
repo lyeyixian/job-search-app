@@ -8,6 +8,13 @@
       "when": 1796523251962,
       "tag": "0000_structured_data",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796731100899,
+      "tag": "0001_market_scan",
+      "breakpoints": true
     }
   ]
 }

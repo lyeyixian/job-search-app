@@ -1,6 +1,7 @@
 import type { Gap, Grade, RequirementKind } from "./fit.js";
 import type { Note } from "./parser.js";
 import type { ApplicationDetailFrontmatter, ApplicationFrontmatter, Status, Warning } from "./schema.js";
+import type { CompanyRecord, ListingRecord, MarketWriter, SweepRecord } from "./market.js";
 import type { ListingState, Triage } from "./shortlist.js";
 
 /** The checked frontmatter of one application, as the database keeps it. */
@@ -54,8 +55,8 @@ export type IndexRecord = {
 };
 
 /**
- * The structured data of the vault: the frontmatter of each application, the tables of each fit
- * analysis, the rows of each company index and the day of each sweep. The prose stays in the notes.
+ * The structured data: the frontmatter of each application, the tables of each fit analysis, and
+ * all of the market scan. The prose of the applications and the experience stays in the notes.
  */
 export type StructuredData = {
   /** Keyed by the slug of the application. */
@@ -64,15 +65,20 @@ export type StructuredData = {
   fitTables: Map<string, FitTables>;
   /** In the order of the files and of the rows. */
   indexRows: IndexRecord[];
-  /** The day of each sweep, newest first, keyed by the folder of the company. */
-  sweeps: Map<string, string[]>;
+  /** The entries of the sweep log, newest first, keyed by the folder of the company. */
+  sweeps: Map<string, SweepRecord[]>;
+  /** Each company of the market scan, keyed by its folder. */
+  companies: Map<string, CompanyRecord>;
+  /** Each listing record, in the order of the companies and the slugs. */
+  listings: ListingRecord[];
 };
 
 /** Saves and loads the structured data. The API keeps it in Postgres. */
-export interface StructuredStore {
+export interface StructuredStore extends MarketWriter {
   /**
-   * Replaces all the structured data in one step. An application that already has a status
-   * keeps it. See ADR-0027.
+   * Replaces the data of the applications in one step. An application that already has a status
+   * keeps it (ADR-0027). The market scan is saved only into a database that has none of it yet,
+   * as its one import (ADR-0028).
    */
   save(data: StructuredData): Promise<void>;
   load(): Promise<StructuredData>;

@@ -1,36 +1,15 @@
-import { splitTitle } from "./experience.js";
 import type { VaultIndex } from "./load.js";
+import { type CompanyRecord, MODES, type Mode, slugOf, type WatchlistRecord } from "./market.js";
 import { checkDay, checkNote, type Warning } from "./schema.js";
-import {
-  COMPANY_INDEX,
-  INDEX_TITLE,
-  type IndexRow,
-  indexRows,
-  type ListingState,
-  type Promotion,
-  type Triage,
-} from "./shortlist.js";
-import type { Notes } from "./structured.js";
-import { enumValue } from "./table.js";
+import { type IndexRow, indexRows, type ListingState, type Promotion, type Triage } from "./shortlist.js";
+import { splitTitle } from "./experience.js";
 
-export const MODES = ["active", "watch"] as const;
-export type Mode = (typeof MODES)[number];
+export { MODES, type Mode };
 
-/** What the watchlist says about one company. The instructions for a sweep stay out. */
-export type WatchlistEntry = {
-  /** The heading of the company in the watchlist. */
-  name: string;
-  /** `null` if the item is not `active` or `watch`. */
-  mode: Mode | null;
+/** What the watchlist says about one company. */
+export type WatchlistEntry = WatchlistRecord & {
+  /** The newest day of the sweep log, or the last sweep that the watchlist recorded. */
   lastSwept: string | null;
-  /** The first web address of the `board` item. */
-  board: string | null;
-  /** The `quirks` item, as markdown. */
-  notes: string;
-  /** The `comp` item, as markdown. */
-  pay: string;
-  /** The `remote` item, as markdown. */
-  remote: string;
 };
 
 export type CompanySummary = {
@@ -39,7 +18,7 @@ export type CompanySummary = {
   name: string;
   /** `null` if the company is not on the watchlist. */
   mode: Mode | null;
-  /** The day in the watchlist. If the watchlist has none, the newest day of the sweep log. */
+  /** The newest day of the sweep log. `null` if the company has no sweep. */
   lastSwept: string | null;
   /** The number of open listings with the triage `shortlist`. */
   openShortlisted: number;
@@ -51,7 +30,7 @@ export type Company = {
   slug: string;
   name: string;
   /** `null` if the company is not on the watchlist. */
-  watchlist: Omit<WatchlistEntry, "name"> | null;
+  watchlist: WatchlistEntry | null;
   /** The day of each sweep, newest first. */
   sweeps: string[];
   /** Each row of the company index. `shortlist` first, then `maybe`, then `reject`. */
@@ -81,126 +60,21 @@ export type Listing = {
   warnings: Warning[];
 };
 
-const WATCHLIST = "search/market/watchlist.md";
-const ITEM = /^- \*\*([a-z-]+):\*\*\s*(.*)$/;
-const WEB_ADDRESS = /https?:\/\/[^\s)>\]]+/;
-const SWEEP = /^- \*\*(\d{4}-\d{2}-\d{2})\*\*/;
-
-function slugOf(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+function lastSwept(index: VaultIndex, company: CompanyRecord): string | null {
+  return index.structured.sweeps.get(company.slug)?.[0]?.day ?? company.lastSwept;
 }
 
-/** Each company section of the watchlist. A section is a `##` heading with a list of `- **key:** value` items. */
-export function watchlist(index: VaultIndex): WatchlistEntry[] {
-  const note = index.notes.get(WATCHLIST);
-  if (!note) return [];
-  const entries: WatchlistEntry[] = [];
-  let name: string | null = null;
-  let items = new Map<string, string[]>();
-  let item: string[] | null = null;
-
-  const close = () => {
-    if (name === null) return;
-    const text = (key: string) => (items.get(key) ?? []).join("\n").trim();
-    entries.push({
-      name,
-      mode: enumValue(MODES, text("mode")),
-      lastSwept: checkDay(text("last-swept")),
-      board: WEB_ADDRESS.exec(text("board"))?.[0] ?? null,
-      notes: text("quirks"),
-      pay: text("comp"),
-      remote: text("remote"),
-    });
-  };
-
-  for (const line of note.body.split("\n")) {
-    if (line.startsWith("## ")) {
-      close();
-      name = line.slice(3).trim();
-      items = new Map();
-      item = null;
-      continue;
-    }
-    if (name === null) continue;
-    const match = ITEM.exec(line);
-    if (match) {
-      item = [match[2] ?? ""];
-      items.set(match[1] ?? "", item);
-    } else if (/^\s+\S/.test(line) || line.trim() === "") {
-      // A line with an indent continues the item. Two spaces of the indent belong to the list.
-      item?.push(line.replace(/^ {2}/, ""));
-    } else {
-      item = null;
-    }
-  }
-  close();
-  return entries;
-}
-
-/**
- * The entry of the watchlist for a company. The heading is the name in the company index, or
- * the folder is the slug of the heading or of one part of a heading such as `Name / Other name`.
- */
-function entryOf(entries: WatchlistEntry[], slug: string, name: string): WatchlistEntry | null {
-  return (
-    entries.find((entry) => entry.name === name) ??
-    entries.find((entry) => slugOf(entry.name) === slug) ??
-    entries.find((entry) => entry.name.split("/").some((part) => slugOf(part) === slug)) ??
-    null
-  );
-}
-
-/** The day of each sweep in the `## Sweep log` of a company index, newest first. */
-function sweepDays(body: string): string[] {
-  const days = new Set<string>();
-  let inLog = false;
-  for (const line of body.split("\n")) {
-    if (line.startsWith("## ")) {
-      inLog = line.slice(3).trim().toLowerCase() === "sweep log";
-    } else if (inLog) {
-      const day = checkDay(SWEEP.exec(line)?.[1]);
-      if (day) days.add(day);
-    }
-  }
-  return [...days].sort().reverse();
-}
-
-type CompanyIndex = { slug: string; name: string; sweeps: string[] };
-
-function companyIndexes(index: VaultIndex): CompanyIndex[] {
-  const companies: CompanyIndex[] = [];
-  for (const [path, note] of index.notes) {
-    const slug = COMPANY_INDEX.exec(path)?.[1];
-    if (!slug) continue;
-    companies.push({
-      slug,
-      name: splitTitle(note.body).title?.replace(INDEX_TITLE, "").trim() || slug,
-      sweeps: index.structured.sweeps.get(slug) ?? [],
-    });
-  }
-  return companies;
-}
-
-/** Reads the day of each sweep of each company index. The result goes to the database. */
-export function extractSweeps(notes: Notes): Map<string, string[]> {
-  const sweeps = new Map<string, string[]>();
-  for (const [path, note] of notes) {
-    const slug = COMPANY_INDEX.exec(path)?.[1];
-    if (slug) sweeps.set(slug, sweepDays(note.body));
-  }
-  return sweeps;
+function entryOf(index: VaultIndex, company: CompanyRecord): WatchlistEntry | null {
+  return company.watchlist ? { ...company.watchlist, lastSwept: lastSwept(index, company) } : null;
 }
 
 /**
  * The folder of the company that a text names, or null if the market scan has no such company.
- * The text is the name in a company index, or its slug is the folder, or the slug of one part of
- * a name such as `Name / Other name` is the folder. Upper case and lower case are the same.
+ * The text is the name of a company, or its slug is the folder, or the slug of one part of a name
+ * such as `Name / Other name` is the folder. Upper case and lower case are the same.
  */
 export function companyOf(index: VaultIndex, name: string): string | null {
-  const companies = companyIndexes(index);
+  const companies = [...index.structured.companies.values()];
   const wanted = name.trim().toLowerCase();
   if (!wanted) return null;
   const found =
@@ -210,19 +84,17 @@ export function companyOf(index: VaultIndex, name: string): string | null {
   return found?.slug ?? null;
 }
 
-/** Each company that has a listing index, in the order of the names. */
+/** Each company of the market scan, in the order of the names. */
 export function getCompanies(index: VaultIndex): CompanySummary[] {
-  const entries = watchlist(index);
   const rows = indexRows(index);
-  return companyIndexes(index)
-    .map(({ slug, name, sweeps }) => {
-      const entry = entryOf(entries, slug, name);
-      const own = rows.filter((row) => row.company === slug);
+  return [...index.structured.companies.values()]
+    .map((company) => {
+      const own = rows.filter((row) => row.company === company.slug);
       return {
-        slug,
-        name,
-        mode: entry?.mode ?? null,
-        lastSwept: entry?.lastSwept ?? sweeps[0] ?? null,
+        slug: company.slug,
+        name: company.name,
+        mode: company.watchlist?.mode ?? null,
+        lastSwept: lastSwept(index, company),
         openShortlisted: own.filter((row) => row.triage === "shortlist" && row.state === "open").length,
         listings: own.length,
       };
@@ -244,21 +116,15 @@ function byTriageThenNewest(a: IndexRow, b: IndexRow): number {
   );
 }
 
-/** One company with each row of its index, or null if the company has no listing index. */
+/** One company with each row of its index, or null if the market scan has no such company. */
 export function getCompany(index: VaultIndex, slug: string): Company | null {
-  const company = companyIndexes(index).find((candidate) => candidate.slug === slug);
+  const company = index.structured.companies.get(slug);
   if (!company) return null;
-  const entry = entryOf(watchlist(index), slug, company.name);
-  let details: Company["watchlist"] = null;
-  if (entry) {
-    const { name: _name, ...rest } = entry;
-    details = rest;
-  }
   return {
     slug,
     name: company.name,
-    watchlist: details,
-    sweeps: company.sweeps,
+    watchlist: entryOf(index, company),
+    sweeps: (index.structured.sweeps.get(slug) ?? []).map(({ day }) => day),
     listings: indexRows(index)
       .filter((row) => row.company === slug)
       .sort(byTriageThenNewest),
@@ -280,7 +146,7 @@ export function getListing(index: VaultIndex, company: string, slug: string): Li
   return {
     company,
     companyName:
-      row?.companyName ?? companyIndexes(index).find((candidate) => candidate.slug === company)?.name ?? company,
+      row?.companyName ?? index.structured.companies.get(company)?.name ?? company,
     slug,
     title: text(frontmatter.title) ?? title ?? row?.title ?? slug,
     region: text(frontmatter.region),

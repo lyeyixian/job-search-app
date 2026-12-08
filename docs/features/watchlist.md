@@ -37,7 +37,7 @@ A scan also saves what it learns about a job board, and you see that in the same
 - **Given** I am on the list of companies
 - **When** I select `Add a company`, write the name and the job board, and select `Save`
 - **Then** the listings page of the new company opens
-- **And** it shows the mode `active`, the job board, no listings and `Scan now`
+- **And** it shows the mode `Scan`, the job board, no listings and `Scan now`
 
 ### 5. A company that is already on the watchlist
 
@@ -55,14 +55,16 @@ A scan also saves what it learns about a job board, and you see that in the same
 ## Assumptions
 
 - The watchlist has about 50 companies today.
-- You cannot remove a company from the watchlist in the app. The mode `watch` keeps a company out
-  of a scan of all companies.
+- You cannot remove a company from the watchlist in the app. The mode `Don't scan` keeps a company
+  out of a scan of all companies. You can still scan it with `Scan now`.
 - The labels and texts are my proposals: `Edit watchlist`, `Save`, `Cancel`, `Add a company`,
   `Needs a browser`, `The job board must be a web address.` and `Name is already on the
   watchlist.`
 
 ## Decisions
 
+- **The modes are `Scan` and `Don't scan`.** You found `watch` unclear. You chose `Don't scan` on
+  8 December 2026.
 - **The app owns the watchlist.** A scan saves what it learns about a job board, and you edit the
   rest in the app or through Claude Code on your Mac. Obsidian no longer shows it. You rejected a
   scan that only reports what it learned, and a scan that changes the vault. You chose this on

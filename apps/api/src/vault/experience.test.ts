@@ -158,7 +158,14 @@ describe("getRoles", () => {
       files: new Set(),
       loadedAt: new Date(),
       commit: null,
-      structured: { applications: new Map(), fitTables: new Map(), indexRows: [], sweeps: new Map() },
+      structured: {
+        applications: new Map(),
+        fitTables: new Map(),
+        indexRows: [],
+        sweeps: new Map(),
+        companies: new Map(),
+        listings: [],
+      },
     };
 
     expect(getRoles(made).map((entry) => entry.slug)).toEqual(["programme", "between", "orphan"]);

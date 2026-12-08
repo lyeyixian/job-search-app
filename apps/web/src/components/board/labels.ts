@@ -48,8 +48,8 @@ export const LISTING_STATE_LABEL = {
 } as const;
 
 export const MODE_LABEL = {
-  active: "Active",
-  watch: "Watch",
+  active: "Scan",
+  watch: "Don't scan",
 } as const;
 
 /** `sg` and `remote` have a label. A different place shows as the vault writes it. */
