@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:worker": "pnpm --filter @job-search/api dev:worker",
     "build": "pnpm --filter \"./apps/*\" build",
     "test": "pnpm --filter @job-search/api test",
     "e2e": "pnpm --filter @job-search/web e2e",
