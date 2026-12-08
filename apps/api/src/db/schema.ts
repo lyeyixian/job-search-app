@@ -1,4 +1,19 @@
-import { boolean, date, integer, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  date,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { JOB_STATES, LIMITS } from "../jobs/jobs.js";
 import { BRIDGING_ACTIONS, GRADES, REQUIREMENT_KINDS } from "../vault/fit.js";
 import { MODES } from "../vault/market.js";
 import { DIRECTIONS, REGIONS, STATUSES, VERDICTS, type Warning } from "../vault/schema.js";
@@ -144,4 +159,54 @@ export const listings = pgTable(
     body: text().notNull(),
   },
   (table) => [primaryKey({ columns: [table.company, table.slug] })],
+);
+
+export const jobState = pgEnum("job_state", JOB_STATES);
+export const limit = pgEnum("limit", LIMITS);
+
+const time = () => timestamp({ withTimezone: true, mode: "string" });
+
+/** Each job that the worker runs. See ADR-0029. */
+export const jobs = pgTable(
+  "jobs",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /** `scan`, the only kind so far. */
+    kind: text().notNull(),
+    state: jobState().notNull().default("waiting"),
+    createdAt: time().notNull().defaultNow(),
+    startedAt: time(),
+    finishedAt: time(),
+    /** A worker that runs the job renews this time. After it, a different worker can take the job. */
+    leaseUntil: time(),
+    attempts: integer().notNull().default(0),
+  },
+  (table) => [index("jobs_state").on(table.state, table.createdAt)],
+);
+
+/** Each step of a job, such as one company of a scan. The worker saves a step when it ends. */
+export const jobSteps = pgTable(
+  "job_steps",
+  {
+    jobId: uuid()
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    position: integer().notNull(),
+    /** The folder of the company that the step scans. */
+    company: text().notNull(),
+    state: jobState().notNull().default("waiting"),
+    startedAt: time(),
+    finishedAt: time(),
+    turns: integer(),
+    costUsd: doublePrecision(),
+    /** The listings that the sweep found. */
+    inScope: integer(),
+    added: integer(),
+    closed: integer(),
+    /** The limit that stopped the step. */
+    limit: limit(),
+    /** One sentence for the page. */
+    error: text(),
+  },
+  (table) => [primaryKey({ columns: [table.jobId, table.position] }), index("job_steps_company").on(table.company)],
 );
