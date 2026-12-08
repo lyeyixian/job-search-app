@@ -22,6 +22,7 @@ describe("the company routes", () => {
     const body = CompanyListSchema.parse(await response.json());
     expect(body.companies.map((company) => company.slug)).toEqual([
       "example-co",
+      "juniper-labs",
       "kestrel-pay",
       "marlow-freight",
       "orchard-robotics",

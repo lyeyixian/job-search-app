@@ -114,6 +114,14 @@ describe("getCompanies", () => {
         listings: 4,
       },
       {
+        slug: "juniper-labs",
+        name: "Juniper Labs",
+        mode: "active",
+        lastSwept: null,
+        openShortlisted: 0,
+        listings: 0,
+      },
+      {
         slug: "kestrel-pay",
         name: "Kestrel Pay",
         mode: "active",

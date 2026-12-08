@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { type CompanySummary, getCompanies } from "@/api/client";
 import { ApiProblem } from "@/components/api-problem";
 import { MODE_LABEL } from "@/components/board/labels";
+import { AddCompany } from "@/components/companies/watchlist-form";
 import { Badge } from "@/components/ui/badge";
 import { day } from "@/lib/day";
 import { cn } from "@/lib/utils";
@@ -14,7 +15,10 @@ export const metadata: Metadata = { title: "Companies" };
 export default function CompaniesPage() {
   return (
     <main className="mx-auto flex w-full min-w-0 max-w-4xl flex-1 flex-col gap-4 p-4 sm:p-6">
-      <h1 className="font-semibold text-2xl tracking-tight">Companies</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-semibold text-2xl tracking-tight">Companies</h1>
+        <AddCompany />
+      </div>
       <Suspense fallback={<p className="text-muted-foreground text-sm">Getting the companies.</p>}>
         <CompaniesData />
       </Suspense>
@@ -49,7 +53,7 @@ function Row({ company }: { company: CompanySummary }) {
       </p>
       <p className="text-sm tabular-nums" data-testid="company-last-swept">
         <span className="text-muted-foreground sm:hidden">Last sweep: </span>
-        {day(lastSwept)}
+        {lastSwept ? day(lastSwept) : "Not swept yet"}
       </p>
       <p className="text-sm tabular-nums sm:text-right" data-testid="company-shortlisted">
         <span className="text-muted-foreground sm:hidden">Shortlisted: </span>

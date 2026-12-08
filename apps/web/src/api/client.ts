@@ -44,6 +44,7 @@ import {
   type SkillUse,
   type StorySummary,
   type Targets,
+  type Watchlist,
 } from "./generated";
 
 export type {
@@ -78,6 +79,7 @@ export type {
   SkillUse,
   StorySummary,
   Targets,
+  Watchlist,
 };
 
 /**
