@@ -1022,7 +1022,7 @@ export interface CompanySummary {
      */
   mode: CompanySummaryMode;
   /**
-     * The day in the watchlist. If the watchlist has none, the newest day of the sweep log.
+     * The newest day of the sweep log. `null` if the company has no sweep.
      * @nullable
      */
   lastSwept: string | null;
@@ -1033,38 +1033,41 @@ export interface CompanySummary {
 }
 
 export interface CompanyList {
-  /** Each company that has a listing index, in the order of the names. */
+  /** Each company of the market scan, in the order of the names. */
   companies: CompanySummary[];
 }
 
 /**
  * @nullable
  */
-export type CompanyWatchlistMode = typeof CompanyWatchlistMode[keyof typeof CompanyWatchlistMode] | null;
+export type WatchlistMode = typeof WatchlistMode[keyof typeof WatchlistMode] | null;
 
 
-export const CompanyWatchlistMode = {
+export const WatchlistMode = {
   active: 'active',
   watch: 'watch',
 } as const;
 
 /**
- * What the watchlist says about the company, without the instructions for a sweep. `null` if the company is not on the watchlist.
+ * What the watchlist says about the company. `null` if the company is not on the watchlist.
  * @nullable
  */
-export type CompanyWatchlist = {
+export type Watchlist = {
   /** @nullable */
-  mode: CompanyWatchlistMode;
+  mode: WatchlistMode;
   /**
      * The day of the last sweep.
      * @nullable
      */
   lastSwept: string | null;
-  /**
-     * The web address of the job board.
-     * @nullable
-     */
-  board: string | null;
+  /** The web address of the job board. Can be empty. */
+  board: string;
+  /** The query parameters that work on the job board, as markdown. */
+  recipe: string;
+  /** How a sweep gets the results and the bodies, as markdown. */
+  rendering: string;
+  /** True if a sweep needs a real browser for this job board. */
+  needsBrowser: boolean;
   /** The notes about the company, as markdown. Can be empty. */
   notes: string;
   /** The note about the pay, as markdown. Can be empty. */
@@ -1120,11 +1123,7 @@ export type CompanyListing = ShortlistListing & ({
 export interface Company {
   slug: string;
   name: string;
-  /**
-     * What the watchlist says about the company, without the instructions for a sweep. `null` if the company is not on the watchlist.
-     * @nullable
-     */
-  watchlist: CompanyWatchlist;
+  watchlist: Watchlist | null;
   /** The day of each sweep, newest first. */
   sweeps: string[];
   /** Each listing of the company. The order is `shortlist`, `maybe`, then `reject`. With the same triage, open listings are first, then the listing first seen most recently. */
@@ -1247,6 +1246,48 @@ export interface Listing {
   /** Each note that names this note in its text, in its facts or in the evidence of its fit analysis. The notes of one kind are together, in the order of the titles. */
   backlinks: Backlink[];
 }
+
+export interface CompanyRef {
+  slug: string;
+  name: string;
+}
+
+export type WatchlistChangeMode = typeof WatchlistChangeMode[keyof typeof WatchlistChangeMode];
+
+
+export const WatchlistChangeMode = {
+  active: 'active',
+  watch: 'watch',
+} as const;
+
+/**
+ * The fields to change. A field that is left out keeps its value.
+ */
+export interface WatchlistChange {
+  /** The web address of the job board. Can be empty. */
+  board?: string;
+  /** The query parameters that work on the job board, as markdown. */
+  recipe?: string;
+  /** How a sweep gets the results and the bodies, as markdown. */
+  rendering?: string;
+  /** True if a sweep needs a real browser for this job board. */
+  needsBrowser?: boolean;
+  /** The notes about the company, as markdown. Can be empty. */
+  notes?: string;
+  /** The note about the pay, as markdown. Can be empty. */
+  pay?: string;
+  /** The note about remote work, as markdown. Can be empty. */
+  remote?: string;
+  mode?: WatchlistChangeMode;
+}
+
+/**
+ * A company for the watchlist. The mode is `active` if it is left out.
+ */
+export type NewCompany = WatchlistChange & {
+  /** @minLength 1 */
+  name: string;
+};
 
 export interface Section {
   anchor: string;
@@ -1902,6 +1943,73 @@ export const getCompanies = async ( options?: Parameters<typeof apiFetch>[1]): P
 
 
 
+export type addCompanyResponse201 = {
+  data: CompanyRef
+  status: 201
+}
+
+export type addCompanyResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type addCompanyResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type addCompanyResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type addCompanyResponseSuccess = (addCompanyResponse201) & {
+  headers: Headers;
+};
+export type addCompanyResponseError = (addCompanyResponse400 | addCompanyResponse409 | addCompanyResponse503) & {
+  headers: Headers;
+};
+
+export type addCompanyResponse = (addCompanyResponseSuccess | addCompanyResponseError)
+
+export const getAddCompanyUrl = () => {
+
+
+
+
+  return `/api/companies`
+}
+
+/**
+ * @summary Add a company to the watchlist
+ */
+export const addCompany = async (newCompany: NewCompany, options?: Parameters<typeof apiFetch>[1]): Promise<addCompanyResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<addCompanyResponse>(getAddCompanyUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(newCompany)
+  }
+);}
+
+
+
 export type getCompanyResponse200 = {
   data: Company
   status: 200
@@ -1995,6 +2103,74 @@ export const getListing = async (company: string,
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export type updateWatchlistResponse200 = {
+  data: CompanyRef
+  status: 200
+}
+
+export type updateWatchlistResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type updateWatchlistResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type updateWatchlistResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type updateWatchlistResponseSuccess = (updateWatchlistResponse200) & {
+  headers: Headers;
+};
+export type updateWatchlistResponseError = (updateWatchlistResponse400 | updateWatchlistResponse404 | updateWatchlistResponse503) & {
+  headers: Headers;
+};
+
+export type updateWatchlistResponse = (updateWatchlistResponseSuccess | updateWatchlistResponseError)
+
+export const getUpdateWatchlistUrl = (company: string,) => {
+
+
+
+
+  return `/api/companies/${company}/watchlist`
+}
+
+/**
+ * @summary Change the watchlist of one company
+ */
+export const updateWatchlist = async (company: string,
+    watchlistChange: WatchlistChange, options?: Parameters<typeof apiFetch>[1]): Promise<updateWatchlistResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<updateWatchlistResponse>(getUpdateWatchlistUrl(company),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(watchlistChange)
   }
 );}
 

@@ -225,7 +225,14 @@ describe("VaultStore.write", () => {
     await store.load();
     await store.write("db.save_listings", (structured) =>
       structured.saveListings("orchard-robotics", "2026-11-04", [
-        { slug: "agent-engineer-3004", title: "Agent Engineer", level: "Mid", triage: "shortlist", reason: "Agents", body: "Text." },
+        {
+          slug: "agent-engineer-3004",
+          title: "Agent Engineer",
+          level: "Mid",
+          triage: "shortlist",
+          reason: "Agents",
+          body: "Text.",
+        },
       ]),
     );
     const index = store.index;

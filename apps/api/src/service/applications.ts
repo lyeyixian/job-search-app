@@ -6,9 +6,9 @@ import type { VaultStore } from "../vault/store.js";
  * The changes and queries that both the REST routes and the MCP server run. See ADR-0026.
  * Each function returns a result with a problem code, so each caller maps it to its own errors.
  */
-export type Result<T> =
+export type Result<T, C extends string = "index_not_ready" | "note_not_found"> =
   | { ok: true; value: T }
-  | { ok: false; code: "index_not_ready" | "note_not_found"; detail: string };
+  | { ok: false; code: C; detail: string };
 
 const notReady = { ok: false, code: "index_not_ready", detail: "The API has no vault index yet." } as const;
 

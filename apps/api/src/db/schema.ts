@@ -1,7 +1,7 @@
 import { boolean, date, integer, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex } from "drizzle-orm/pg-core";
 import { BRIDGING_ACTIONS, GRADES, REQUIREMENT_KINDS } from "../vault/fit.js";
-import { DIRECTIONS, REGIONS, STATUSES, VERDICTS, type Warning } from "../vault/schema.js";
 import { MODES } from "../vault/market.js";
+import { DIRECTIONS, REGIONS, STATUSES, VERDICTS, type Warning } from "../vault/schema.js";
 import { LISTING_STATES, TRIAGES } from "../vault/shortlist.js";
 
 // The structured data of the vault. The prose stays in the notes. See ADR-0017.
