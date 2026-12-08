@@ -144,3 +144,6 @@ These items have no place in the order yet.
   must give. A check in CI runs them.
 - Durable execution for the worker, as in the plan for step 3
   ([issue 21](https://github.com/lyeyixian/job-search-app/issues/21)).
+- Move the watchlist to the database, and edit it in the app
+  ([issue 26](https://github.com/lyeyixian/job-search-app/issues/26)). Until then the watchlist stays in
+  the vault.
