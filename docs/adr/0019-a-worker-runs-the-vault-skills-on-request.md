@@ -28,6 +28,8 @@ starts. It has no schedule.
   ([ADR-0022](0022-the-worker-has-no-browser.md)). The API image does not change.
 - The worker holds a second deploy key with write access. The key of the API stays read-only.
   This replaces the last consequence of [ADR-0003](0003-read-only-deploy-key.md).
+  [ADR-0033](0033-the-worker-reads-the-vault-clone-of-the-api.md) replaces the own clone and the
+  write key: the worker reads the clone of the API and has no key.
 - A long or failed run does not stop the pages.
 - The project builds and releases a third image.
 - The API lost because it would hold the write key and share a process with each page load. No

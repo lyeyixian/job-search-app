@@ -110,7 +110,7 @@ flowchart TB
 | API | Hono on Node, TypeScript | The REST API and the MCP server. Owns the vault clone and the vault index. Adds a scan job, and streams the changes of a job to the browser. Serves the OpenAPI document and the docs page. |
 | Vault index | A TypeScript object in the API's memory | Holds every parsed note, its links, its backlinks and its warnings, and the structured data as the database last returned it |
 | Database | PostgreSQL with pgvector | Holds the structured data: the frontmatter of each application and the tables of each fit analysis. Owns the status of each application, and all of the market scan: the watchlist, the listing records, the company indexes and the sweep log. Holds the jobs of the worker and their steps. |
-| Worker | Claude Agent SDK on Node, TypeScript | Takes a job from the database, runs `/scan` for each company of it, and saves each step. Saves the listings through the MCP tools of the API. Reads the vault clone of the API and does not write it (Proposed). |
+| Worker | Claude Agent SDK on Node, TypeScript | Takes a job from the database, runs `/scan` for each company of it, and saves each step. Saves the listings through the MCP tools of the API. Reads the vault clone of the API and does not write it ([ADR-0033](../adr/0033-the-worker-reads-the-vault-clone-of-the-api.md)). |
 | Anthropic API | Anthropic | Runs the model for the worker. Only the worker has the key. |
 | Claude Code | Claude Code on the owner's Mac | Finds applications and sets a status, and runs `/scan` and `/fit --listing`, through the MCP tools |
 | Vault clone | A git working copy on a volume | The server's copy of the vault, pulled with the deploy key |
