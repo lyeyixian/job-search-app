@@ -25,8 +25,9 @@ const production = process.env.NODE_ENV === "production";
 const mcpUrl = process.env.MCP_URL ?? (production ? "http://api:3001/api/mcp" : "http://localhost:3001/api/mcp");
 // Outside production the worker runs a stand-in for the agent, unless WORKER_AGENT is `sdk`.
 // The browser tests always run the stand-in.
+const agentName = process.env.WORKER_AGENT ?? (production ? "sdk" : "fixture");
 const agent =
-  (process.env.WORKER_AGENT ?? (production ? "sdk" : "fixture")) === "fixture"
+  agentName === "fixture"
     ? fixtureScanAgent(mcpUrl, today)
     : sdkScanAgent({
         vaultPath: config.vaultPath,
@@ -47,7 +48,7 @@ async function loop() {
   // The API runs the migrations. Compose starts the worker after the API is healthy.
   // A new job wakes the worker at once. A poll every 30 seconds takes a job whose worker stopped.
   await database.listen(JOB_CHANNEL, () => wake());
-  logger.info("worker ready");
+  logger.info({ agent: agentName, mcpUrl, vaultPath: config.vaultPath }, "worker ready");
   while (!stopping) {
     pending = false;
     const job = await queue.claim();
