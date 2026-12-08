@@ -1346,6 +1346,117 @@ export interface Targets {
   companies: TargetsCompaniesItem[];
 }
 
+export type JobKind = typeof JobKind[keyof typeof JobKind];
+
+
+export const JobKind = {
+  scan: 'scan',
+} as const;
+
+export type JobState = typeof JobState[keyof typeof JobState];
+
+
+export const JobState = {
+  waiting: 'waiting',
+  running: 'running',
+  done: 'done',
+  stopped: 'stopped',
+  failed: 'failed',
+} as const;
+
+export type JobStepState = typeof JobStepState[keyof typeof JobStepState];
+
+
+export const JobStepState = {
+  waiting: 'waiting',
+  running: 'running',
+  done: 'done',
+  stopped: 'stopped',
+  failed: 'failed',
+} as const;
+
+/**
+ * The limit that stopped the step.
+ * @nullable
+ */
+export type JobStepLimit = typeof JobStepLimit[keyof typeof JobStepLimit] | null;
+
+
+export const JobStepLimit = {
+  turns: 'turns',
+  cost: 'cost',
+  'job-cost': 'job-cost',
+} as const;
+
+export interface JobStep {
+  position: number;
+  company: string;
+  state: JobStepState;
+  /** @nullable */
+  startedAt: string | null;
+  /** @nullable */
+  finishedAt: string | null;
+  /**
+     * The turns of the agent.
+     * @nullable
+     */
+  turns: number | null;
+  /**
+     * The estimated cost of the agent in US dollars.
+     * @nullable
+     */
+  costUsd: number | null;
+  /**
+     * The listings that the sweep found.
+     * @nullable
+     */
+  inScope: number | null;
+  /**
+     * The listings that the sweep added.
+     * @nullable
+     */
+  added: number | null;
+  /**
+     * The listings that the sweep closed or set to `unknown`.
+     * @nullable
+     */
+  closed: number | null;
+  /**
+     * The limit that stopped the step.
+     * @nullable
+     */
+  limit: JobStepLimit;
+  /**
+     * Why the step failed, in one sentence.
+     * @nullable
+     */
+  error: string | null;
+}
+
+/**
+ * A job of the worker. See ADR-0029.
+ */
+export interface Job {
+  id: string;
+  kind: JobKind;
+  state: JobState;
+  createdAt: string;
+  /** @nullable */
+  startedAt: string | null;
+  /** @nullable */
+  finishedAt: string | null;
+  /** The number of times that a worker took the job. */
+  attempts: number;
+  /** One step for each company, in the order of the run. */
+  steps: JobStep[];
+}
+
+export type LatestScanJob = Job & ({ [key: string]: unknown } | null);
+
+export interface LatestScan {
+  job: LatestScanJob;
+}
+
 export type GetApplicationsParams = {
   /** Only applications of this company. */
   company?: string;
@@ -2262,6 +2373,204 @@ export const getGetTargetsUrl = () => {
 export const getTargets = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getTargetsResponse> => {
 
   return apiFetch<getTargetsResponse>(getGetTargetsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type startScanResponse202 = {
+  data: Job
+  status: 202
+}
+
+export type startScanResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type startScanResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type startScanResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type startScanResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type startScanResponseSuccess = (startScanResponse202) & {
+  headers: Headers;
+};
+export type startScanResponseError = (startScanResponse404 | startScanResponse409 | startScanResponse500 | startScanResponse503) & {
+  headers: Headers;
+};
+
+export type startScanResponse = (startScanResponseSuccess | startScanResponseError)
+
+export const getStartScanUrl = (company: string,) => {
+
+
+
+
+  return `/api/companies/${company}/scans`
+}
+
+/**
+ * @summary Start a scan of one company in the worker
+ */
+export const startScan = async (company: string, options?: Parameters<typeof apiFetch>[1]): Promise<startScanResponse> => {
+
+  return apiFetch<startScanResponse>(getStartScanUrl(company),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type getLatestScanResponse200 = {
+  data: LatestScan
+  status: 200
+}
+
+export type getLatestScanResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type getLatestScanResponseSuccess = (getLatestScanResponse200) & {
+  headers: Headers;
+};
+export type getLatestScanResponseError = (getLatestScanResponse500) & {
+  headers: Headers;
+};
+
+export type getLatestScanResponse = (getLatestScanResponseSuccess | getLatestScanResponseError)
+
+export const getGetLatestScanUrl = (company: string,) => {
+
+
+
+
+  return `/api/companies/${company}/scans/latest`
+}
+
+/**
+ * @summary Get the newest scan of one company
+ */
+export const getLatestScan = async (company: string, options?: Parameters<typeof apiFetch>[1]): Promise<getLatestScanResponse> => {
+
+  return apiFetch<getLatestScanResponse>(getGetLatestScanUrl(company),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type getJobResponse200 = {
+  data: Job
+  status: 200
+}
+
+export type getJobResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type getJobResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type getJobResponseSuccess = (getJobResponse200) & {
+  headers: Headers;
+};
+export type getJobResponseError = (getJobResponse404 | getJobResponse500) & {
+  headers: Headers;
+};
+
+export type getJobResponse = (getJobResponseSuccess | getJobResponseError)
+
+export const getGetJobUrl = (id: string,) => {
+
+
+
+
+  return `/api/jobs/${id}`
+}
+
+/**
+ * @summary Get one job with its steps
+ */
+export const getJob = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<getJobResponse> => {
+
+  return apiFetch<getJobResponse>(getGetJobUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type getJobEventsResponse200 = {
+  data: string
+  status: 200
+}
+
+export type getJobEventsResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type getJobEventsResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type getJobEventsResponseSuccess = (getJobEventsResponse200) & {
+  headers: Headers;
+};
+export type getJobEventsResponseError = (getJobEventsResponse404 | getJobEventsResponse500) & {
+  headers: Headers;
+};
+
+export type getJobEventsResponse = (getJobEventsResponseSuccess | getJobEventsResponseError)
+
+export const getGetJobEventsUrl = (id: string,) => {
+
+
+
+
+  return `/api/jobs/${id}/events`
+}
+
+/**
+ * Each event is `job`, with the whole job as its data. The first event is the current state. The stream ends after the job ends. See ADR-0030.
+ * @summary Follow one job as server-sent events
+ */
+export const getJobEvents = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<getJobEventsResponse> => {
+
+  return apiFetch<getJobEventsResponse>(getGetJobEventsUrl(id),
   {
     ...options,
     method: 'GET'

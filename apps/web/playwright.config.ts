@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const WRITES = /(application-board-status|watchlist)\.spec\.ts/;
+const WRITES = /(application-board-status|watchlist|company-scan)\.spec\.ts/;
 
 // Each test runs at a desktop size and a phone size, against both services on the fixture vault.
 export default defineConfig({
@@ -35,6 +35,13 @@ export default defineConfig({
     {
       command: "pnpm --filter @job-search/api dev",
       url: "http://localhost:3001/api/health",
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      // The worker, with a stand-in for the agent. It starts after the API ran the migrations.
+      command: "pnpm --filter @job-search/api dev:worker",
+      wait: { stdout: /worker ready/ },
+      stdout: "pipe",
       reuseExistingServer: !process.env.CI,
     },
     {

@@ -114,6 +114,7 @@ test("watchlist 4: add a company", async ({ page }, testInfo) => {
     "https://example.com/added/jobs",
   );
   await expect(page.getByTestId("listing-row")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Scan now" })).toBeVisible();
 });
 
 test("watchlist 5: a company that is already on the watchlist", async ({ page }) => {
