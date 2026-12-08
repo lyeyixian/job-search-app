@@ -19,7 +19,7 @@ Web listens on port 3000 and the API on port 3001. The API docs page is at
 The app shows the made-up vault in `fixtures/vault/`.
 
 `pnpm dev` does not start the worker. To run a scan from the app, run
-`pnpm --filter @job-search/api dev:worker` in a second terminal. It runs a stand-in for the agent
+`pnpm dev:worker` in a second terminal. It runs a stand-in for the agent
 that calls the MCP tools with no model and no key, so a scan costs nothing. The recipe of the
 company picks the result: `e2e:limit` stops at the turn limit, `e2e:fail` fails, and `e2e:slow`
 runs for 8 seconds.
@@ -49,7 +49,7 @@ as it is. To stop the pull, point `VAULT_PATH` at a folder with no git remote.
 | Command | Result |
 |---|---|
 | `pnpm dev` | Starts Postgres, then the API and Web with hot reload |
-| `pnpm --filter @job-search/api dev:worker` | Starts the worker with the stand-in agent and hot reload |
+| `pnpm dev:worker` | Starts the worker with the stand-in agent and hot reload |
 | `pnpm test` | Runs the unit tests and the API tests. Testcontainers starts Postgres in Docker. |
 | `pnpm --filter @job-search/api db:generate` | Writes a SQL migration in `apps/api/drizzle/` for a change to `src/db/schema.ts` |
 | `docker compose -f compose.dev.yaml down -v` | Stops the development Postgres and deletes its data |

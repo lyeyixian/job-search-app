@@ -82,6 +82,7 @@ no approval.
 |---|---|
 | `pnpm install` | Installs both apps |
 | `pnpm dev` | Starts the API and Web on the fixture vault |
+| `pnpm dev:worker` | Starts the worker with a stand-in agent that needs no key |
 | `pnpm test` | Runs the unit tests and the API tests |
 | `pnpm e2e` | Runs the browser tests |
 | `pnpm openapi` | Writes the OpenAPI document and the Web types again |
