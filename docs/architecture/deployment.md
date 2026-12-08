@@ -85,7 +85,8 @@ host. None has a route from the tailnet, except the API through Web.
 
 The worker image is the `worker` stage of `apps/api/Dockerfile`, and the API image is its last
 stage. Compose starts the worker after the API is healthy, because the API runs the migrations.
-The worker reads the vault clone of the API through a read-only mount. This mount is Proposed.
+The worker reads the vault clone of the API through a read-only mount
+([ADR-0033](../adr/0033-the-worker-reads-the-vault-clone-of-the-api.md)).
 
 ## Sequence: a release
 
