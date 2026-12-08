@@ -14,6 +14,8 @@ How a failure looks to the API, to the person, in the logs and in a trace. See
 | No route matches the path | `404` problem, code `route_not_found` | A not-found page |
 | A request body does not match the API document | `400` problem, code `invalid_request` | The card goes back to its column, and "The status did not change." |
 | A change of status for a slug that no application has | `404` problem, code `note_not_found` | The card goes back, and a message that the application is no longer in the vault |
+| A watchlist with a job board that is not a web address | `400` problem, code `invalid_board` | "The job board must be a web address." below the job board |
+| A new company with the name of a company on the watchlist | `409` problem, code `company_exists` | "Name is already on the watchlist." below the name |
 | An MCP tool fails | A tool result with `isError`, and the problem code in its text | Claude Code tells the owner what failed |
 | An application has no resume | `404` problem, code `resume_not_found` | "No resume exists yet" |
 | Refresh cannot pull the vault | `502` problem, code `vault_pull_failed` | A banner with the error and the old time |

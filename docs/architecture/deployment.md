@@ -128,6 +128,8 @@ image.
 The commands for each step, and for an update, are in the [Server runbook](server-runbook.md).
 
 The API runs the database migrations when it starts. Then it runs `git pull` in the vault clone,
-and it does that again on each Refresh. After each pull it copies the structured data of the
-vault into the database. See [ADR-0025](../adr/0025-copy-the-structured-data-on-each-load.md). The API container
+and it does that again on each Refresh. After each pull it copies the data of the applications
+into the database. See [ADR-0025](../adr/0025-copy-the-structured-data-on-each-load.md). The first
+load after the migration `0001_market_scan` imports the market scan one time. See
+[ADR-0028](../adr/0028-the-database-owns-the-market-scan.md). The API container
 runs as the user with the id 1000. That user must own the vault clone and the deploy key folder.

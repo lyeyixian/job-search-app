@@ -25,9 +25,11 @@ apps/web/e2e/application-board.spec.ts
 - The test title starts with the feature name and the criterion number.
 - The criteria in [Every page](../features/every-page.md) have their own spec file.
 - Each test runs at a desktop size and a phone size.
-- The tests that change a status are in `application-board-status.spec.ts`. They run in the
-  `desktop-writes` and `phone-writes` projects, after all other tests and one at a time, and
-  each test puts the status back. The other tests never see a changed status.
+- The tests that change data are in `application-board-status.spec.ts` and
+  `watchlist.spec.ts`. They run in the `desktop-writes` and `phone-writes` projects, after all
+  other tests and one at a time, and each test puts the data back. The app cannot remove a
+  company, so `watchlist.spec.ts` removes the companies that it added in the dev database with
+  `psql` and then sends a Refresh. The other tests never see the changed data.
 - A criterion that cannot be tested in a browser says so in a skipped test with the reason.
 - The browser test of Refresh runs on the fixture vault, where Refresh does not pull. The API
   tests in `apps/api/src/vault/sync.test.ts` make a git repo and a clone of it in a temporary
@@ -65,7 +67,8 @@ It has at least one note for each case that a criterion names:
 - a closed listing with the triage `shortlist`
 - a listing with the state `unknown`, and a sweep log with more than one day for each company
   but one
-- a watchlist entry with notes on more than one line, and a company with the mode `watch`
+- a watchlist entry with notes on more than one line, a company with the mode `watch`, and a
+  company on the watchlist with no sweep and a job board that needs a browser
 - a current role, a programme with two stints, and role notes with and without a `#` heading
 - a project of three kinds, one that cannot go on a resume, and one with no link
 - three stories with different competencies, one of them from two roles
