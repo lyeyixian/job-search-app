@@ -8,3 +8,5 @@
 **/.env*
 docs
 fixtures
+# The API key of the worker, if Compose runs in this folder
+/anthropic-api-key

@@ -16,6 +16,11 @@ How a failure looks to the API, to the person, in the logs and in a trace. See
 | A change of status for a slug that no application has | `404` problem, code `note_not_found` | The card goes back, and a message that the application is no longer in the vault |
 | A watchlist with a job board that is not a web address | `400` problem, code `invalid_board` | "The job board must be a web address." below the job board |
 | A new company with the name of a company on the watchlist | `409` problem, code `company_exists` | "Name is already on the watchlist." below the name |
+| `Scan now` for a company with a scan that is waiting or running | `409` problem, code `scan_running` | "A scan of this company is already waiting or running." |
+| `Scan now` for a job board that needs a browser | `409` problem, code `needs_browser` | "Scan this job board from Claude Code on your Mac." |
+| A job id that no job has | `404` problem, code `job_not_found` | Nothing. Only the event stream and the job route send it. |
+| A scan stops at a limit | `200`, the job with the state `stopped` and the limit of its step | `Stopped at a limit` and the limit |
+| A scan fails, for example on a job board that does not answer | `200`, the job with the state `failed` and the error of its step | `Failed` and the error in one sentence |
 | An MCP tool fails | A tool result with `isError`, and the problem code in its text | Claude Code tells the owner what failed |
 | An application has no resume | `404` problem, code `resume_not_found` | "No resume exists yet" |
 | Refresh cannot pull the vault | `502` problem, code `vault_pull_failed` | A banner with the error and the old time |

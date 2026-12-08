@@ -1,6 +1,6 @@
 # Components
 
-The parts inside each of the two services.
+The parts inside each of the two services, and the parts of the worker.
 
 ## Level 3: components of the API
 
@@ -11,6 +11,7 @@ Which parts make up the API, and which part may call which?
 flowchart TB
     web["<b>Web</b><br/>[Container: Next.js]<br/><small>Renders pages</small>"]:::container
     claude["<b>Claude Code</b><br/>[External: owner's Mac]<br/><small>Calls the MCP tools</small>"]:::external
+    worker["<b>Worker</b><br/>[Container: Agent SDK on Node]<br/><small>Runs /scan for a job</small>"]:::container
 
     subgraph api["API"]
         mcp["<b>MCP server</b><br/>[Component: MCP SDK]<br/><small>Task-shaped tools</small>"]:::component
@@ -30,7 +31,9 @@ flowchart TB
         end
         subgraph dbmod["Database module"]
             pgstore["<b>Structured store</b><br/>[Component: Drizzle ORM]<br/><small>Saves and loads the structured data</small>"]:::component
+            queue["<b>Job queue</b><br/>[Component: Drizzle ORM]<br/><small>Jobs and their steps</small>"]:::component
         end
+        events["<b>Job events</b><br/>[Component: TypeScript]<br/><small>Fans out each change of a job</small>"]:::component
     end
 
     clone[("<b>Vault clone</b><br/>[Container: git clone]<br/><small>The server's copy</small>")]:::store
@@ -38,6 +41,7 @@ flowchart TB
 
     web -- "calls, JSON over HTTP" --> routes
     claude -- "MCP over HTTP, through Web" --> mcp
+    worker -- "MCP over HTTP" --> mcp
     routes -- "hands /api/mcp to" --> mcp
     routes -- "calls" --> service
     mcp -- "calls" --> service
@@ -57,6 +61,11 @@ flowchart TB
     sync -- "runs git pull" --> clone
     parser -- "reads files" --> clone
     pgstore -- "SQL" --> db
+    service -- "adds a scan" --> queue
+    routes -- "reads jobs" --> queue
+    routes -- "follows a job" --> events
+    queue -- "SQL" --> db
+    db -. "NOTIFY jobs" .-> events
 
     classDef person fill:#1f6feb,stroke:#58a6ff,color:#ffffff,rx:8,ry:8
     classDef system fill:#1f6feb,stroke:#58a6ff,color:#ffffff,rx:8,ry:8
@@ -79,6 +88,8 @@ flowchart TB
 | Parser | Reads each file into frontmatter and a parsed body, and finds the `[[wikilinks]]` of the body. |
 | Schema check | Checks the frontmatter of each note that has a page against the vault's rules and returns warnings. Never throws. |
 | Link resolver | Resolves each link to a note or an achievement, marks missing targets, builds backlinks. |
+| Job queue | `apps/api/src/db/jobs.ts`. Adds a scan job, and refuses a company that has a job that is waiting or running. Reads a job with its steps. The worker uses the same code to take a job, renew its lease and save each step. Each change sends `NOTIFY` on the channel `jobs`. |
+| Job events | `apps/api/src/jobs/events.ts`. Holds one Postgres connection for `LISTEN jobs`, and calls each stream that follows the job that changed. |
 | Structured store | `apps/api/src/db/`. Replaces the data of the applications in Postgres in one transaction, and reads all the data back from one snapshot. Keeps the status that the database owns. Imports the market scan one time, into an empty database, and writes it after that. The vault module knows it only as the `StructuredStore` interface. |
 
 ## What the database holds
@@ -96,6 +107,8 @@ The structured data of the vault. The prose stays in the notes. See
 | `listings` | Listing record: the frontmatter and the posting as the first sweep fetched it |
 | `listing_index_rows` | Listing in the index of a company: the triage, the reason, the days and the state |
 | `sweeps` | Entry of the sweep log of a company: the day and the text |
+| `jobs` | Job of the worker: its state, its lease and the number of attempts ([ADR-0029](../adr/0029-a-jobs-table-with-durable-steps.md)) |
+| `job_steps` | Step of a job, one for each company of a scan: its state, turns, cost, counts, limit and error |
 
 A value that breaks the vault's rules is `null` in its column, and its warning is in the
 `warnings` column. The API copies the data of the applications from the vault on each load
@@ -343,6 +356,59 @@ sequenceDiagram
 
 The MCP tool `set_application_status` runs the same steps from the service layer on. Its answer
 is the application with the new status, or a tool error with the problem code.
+
+## Parts of the worker
+
+The worker is `apps/api/src/worker.ts`, a second entry point of the API package. It has no HTTP
+server and no index. It reads the vault only for the skill and for `search/direction.md`.
+
+| Part | Job |
+|---|---|
+| Loop | Waits for `NOTIFY jobs`, or for 30 seconds, then takes the oldest waiting job with `FOR UPDATE SKIP LOCKED`. Renews the lease of 120 seconds every 30 seconds while the job runs. |
+| Job runner | `apps/api/src/worker/run.ts`. Runs each step that is not done, one after the other. Gives each step a budget of $3, or less if the job has spent near $10. Counts the listings before and after the step, and saves the step as `done`, `stopped` or `failed`. |
+| Scan agent | `apps/api/src/worker/agent.ts`. Runs `/scan <company>` through the Agent SDK in the vault folder, with 60 turns, the step budget, the tools `Bash`, `Read`, `Grep`, `Glob` and `WebFetch`, and the MCP tools of the API. Keeps no session. |
+| Stand-in agent | `apps/api/src/worker/fixture-agent.ts`. Calls the same MCP tools with no model, for the browser tests. `WORKER_AGENT=fixture` selects it. |
+
+## Sequence: a scan
+
+What happens when the person selects `Scan now` on the listings page of a company?
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Job seeker
+    participant Web
+    participant API
+    participant DB as Database
+    participant W as Worker
+    participant A as Anthropic API
+
+    User->>Web: selects Scan now
+    Web->>API: POST a scan of the company
+    alt a scan of the company is waiting or running
+        API-->>Web: 409 scan_running
+        Web-->>User: a message that a scan is already waiting or running
+    else no scan of the company is active
+        API->>DB: adds the job and its step, and sends NOTIFY
+        API-->>Web: 202 with the waiting job
+        Web->>API: opens the event stream of the job
+        DB-->>W: NOTIFY wakes the worker
+        W->>DB: takes the job with a lease
+        DB-->>API: NOTIFY, the API sends the job on the stream
+        Web-->>User: Scanning, with the minutes
+        W->>A: runs /scan with the Agent SDK
+        W->>API: calls get_watchlist, save_listings and record_sweep
+        API->>DB: saves the listings and the sweep
+        W->>DB: saves the step with its counts and cost, and ends the job
+        DB-->>API: NOTIFY, the API sends the ended job and closes the stream
+        Web->>Web: gets the page data again
+        Web-->>User: Done with the counts, or Stopped at a limit, or Failed with the reason
+    end
+```
+
+A worker that stops in the middle of a job does not renew the lease. When the lease runs out, the
+next claim takes the job again and runs each step that is not done. The writes of a scan give the
+same result if they run again. A job that a worker took three times and did not finish is `failed`.
 
 ## Data: what the index holds
 

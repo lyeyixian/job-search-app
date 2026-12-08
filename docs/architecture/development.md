@@ -18,6 +18,12 @@ Web listens on port 3000 and the API on port 3001. The API docs page is at
 
 The app shows the made-up vault in `fixtures/vault/`.
 
+`pnpm dev` does not start the worker. To run a scan from the app, run
+`pnpm --filter @job-search/api dev:worker` in a second terminal. It runs a stand-in for the agent
+that calls the MCP tools with no model and no key, so a scan costs nothing. The recipe of the
+company picks the result: `e2e:limit` stops at the turn limit, `e2e:fail` fails, and `e2e:slow`
+runs for 8 seconds.
+
 ## Use your real vault
 
 1. Make a file `apps/api/.env.local`. Git ignores this file.
@@ -43,6 +49,7 @@ as it is. To stop the pull, point `VAULT_PATH` at a folder with no git remote.
 | Command | Result |
 |---|---|
 | `pnpm dev` | Starts Postgres, then the API and Web with hot reload |
+| `pnpm --filter @job-search/api dev:worker` | Starts the worker with the stand-in agent and hot reload |
 | `pnpm test` | Runs the unit tests and the API tests. Testcontainers starts Postgres in Docker. |
 | `pnpm --filter @job-search/api db:generate` | Writes a SQL migration in `apps/api/drizzle/` for a change to `src/db/schema.ts` |
 | `docker compose -f compose.dev.yaml down -v` | Stops the development Postgres and deletes its data |
@@ -51,11 +58,12 @@ as it is. To stop the pull, point `VAULT_PATH` at a folder with no git remote.
 | `pnpm lint` | Runs Biome and the type check |
 | `pnpm format` | Lets Biome fix the format and the import order |
 | `pnpm docs:check` | Checks the links between docs and parses each Mermaid diagram |
-| `docker compose up --build` | Builds and runs the two images as the server runs them |
+| `docker compose up --build` | Builds and runs the three images as the server runs them. The worker needs a key in `./anthropic-api-key`. |
 
 ## Browser tests
 
-`pnpm e2e` starts both services if they do not run. Before the first run, install the browser
+`pnpm e2e` starts both services and the worker with the stand-in agent if they do not run.
+Before the first run, install the browser
 with `pnpm --filter @job-search/web exec playwright install chromium`.
 
 ## Rules

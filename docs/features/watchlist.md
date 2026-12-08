@@ -54,7 +54,7 @@ A scan also saves what it learns about a job board, and you see that in the same
 
 ## Assumptions
 
-- The watchlist has about 50 companies today.
+- The watchlist has about 120 companies today.
 - You cannot remove a company from the watchlist in the app. The mode `Don't scan` keeps a company
   out of a scan of all companies. You can still scan it with `Scan now`.
 - The labels and texts are my proposals: `Edit watchlist`, `Save`, `Cancel`, `Add a company`,
