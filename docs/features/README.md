@@ -18,6 +18,8 @@ and triage.
   companies.
 - [Company listings](company-listings.md). See all the listings of one company, and read one
   listing.
+- [Watchlist](watchlist.md). Add a company to the watchlist, and edit what it says about a
+  company.
 - [Company scan](company-scan.md). Scan the job board of one company, and watch the scan.
 - [Experience](experience.md). Read the profile, the role notes, the project notes, the stories
   and the skills inventory.

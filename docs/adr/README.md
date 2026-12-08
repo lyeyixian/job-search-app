@@ -36,3 +36,4 @@ file that replaces it.
 | [0029](0029-a-jobs-table-with-durable-steps.md) | A jobs table with durable steps | Accepted |
 | [0030](0030-server-sent-events-for-a-running-job.md) | Server-sent events for a running job | Accepted |
 | [0031](0031-limits-on-a-worker-scan.md) | Limits on a worker scan | Accepted |
+| [0032](0032-the-database-owns-the-watchlist.md) | The database owns the watchlist | Accepted |
