@@ -16,7 +16,8 @@ listing in full. You use them when you want to look past the shortlist.
 - **When** I open the list of companies
 - **Then** I see each company with its mode, the day of its last sweep and the number of its open
   listings that have the triage `shortlist`
-- **And** a company that is on the watchlist and has no sweep is not in the list
+- **And** a company that is on the watchlist and has no sweep shows `Not swept yet` in place of
+  the day
 
 ### 2. See the listings of one company
 
@@ -103,4 +104,5 @@ listing in full. You use them when you want to look past the shortlist.
   company. It does not show how a sweep reads the job board.
 - **The sweeps show as days only.** The sweep log also holds the instructions for a sweep, and
   those stay out.
-- **The page does not change a triage or a mode.** You change those outside the app.
+- **The page does not change a triage.** You change the watchlist of a company with `Edit
+  watchlist`. See [Watchlist](watchlist.md).

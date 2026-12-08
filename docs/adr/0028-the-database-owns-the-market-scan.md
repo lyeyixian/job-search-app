@@ -22,8 +22,8 @@ listing records.
 The database owns all of the market scan: the listing records with their posting text, the rows
 of each company index, and the sweep log. `/scan` reads and saves them through tools on the
 service layer, from the worker or from Claude Code on the owner's Mac. After one last import, the
-copy on each load stops for this data, and the vault keeps no file in `search/market/` but the
-watchlist.
+copy on each load stops for this data. The watchlist moves to the database too
+([ADR-0032](0032-the-database-owns-the-watchlist.md)).
 
 ## Consequences
 
