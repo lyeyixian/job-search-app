@@ -1,5 +1,5 @@
 import { trace } from "@opentelemetry/api";
-import { loadVault, type VaultIndex } from "./load.js";
+import { loadVault, type VaultIndex, withMarketNotes } from "./load.js";
 import type { Status } from "./schema.js";
 import type { StructuredStore } from "./structured.js";
 import { type SyncResult, syncVault } from "./sync.js";
@@ -53,16 +53,27 @@ export class VaultStore {
    * Sets the status of one application in the database and swaps in the index with the new
    * data. See ADR-0027.
    */
-  setStatus(slug: string, status: Status): Promise<"changed" | "not-found" | "not-ready"> {
+  async setStatus(slug: string, status: Status): Promise<"changed" | "not-found" | "not-ready"> {
+    const result = await this.write("db.set_status", (structured) => structured.setStatus(slug, status));
+    if (result === null) return "not-ready";
+    return result ? "changed" : "not-found";
+  }
+
+  /**
+   * Runs one write on the database, then swaps in the index with the new data. Null if the store
+   * has no index yet. The database owns what the write changes, so a load of the vault does not
+   * undo it.
+   */
+  write<T>(name: string, work: (structured: StructuredStore) => Promise<T>): Promise<T | null> {
     return this.#serial(async () => {
       const structured = this.#structured;
-      if (!structured) throw new Error("A change of status needs a database.");
+      if (!structured) throw new Error("A write needs a database.");
       const current = this.#index;
-      if (!current) return "not-ready";
-      if (!(await step("db.set_status", () => structured.setStatus(slug, status)))) return "not-found";
+      if (!current) return null;
+      const result = await step(name, () => work(structured));
       const data = await step("db.load", () => structured.load());
-      this.#index = { ...current, structured: data };
-      return "changed";
+      this.#index = { ...current, notes: withMarketNotes(current.notes, data), structured: data };
+      return result;
     });
   }
 
@@ -78,6 +89,7 @@ export class VaultStore {
     if (structured) {
       await step("db.save", () => structured.save(index.structured));
       index.structured = await step("db.load", () => structured.load());
+      index.notes = withMarketNotes(index.notes, index.structured);
     }
     await step("vault.swap", async () => {
       this.#index = index;

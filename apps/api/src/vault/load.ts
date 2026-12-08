@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { extractApplications, extractFitTables } from "./applications.js";
-import { extractSweeps } from "./companies.js";
+import { extractMarket, isMarketPath, marketNotes } from "./market.js";
 import { type Note, parseNote } from "./parser.js";
 import { extractIndexRows } from "./shortlist.js";
 import type { Notes, StructuredData } from "./structured.js";
@@ -28,7 +28,7 @@ export function extractStructured(notes: Notes): StructuredData {
     applications: extractApplications(notes),
     fitTables: extractFitTables(notes),
     indexRows: extractIndexRows(notes),
-    sweeps: extractSweeps(notes),
+    ...extractMarket(notes),
   };
 }
 
@@ -58,5 +58,17 @@ export async function loadVault(vaultPath: string, commit: string | null = null)
       notes.set(path, parseNote(path, await readFile(file, "utf8")));
     }
   }
-  return { notes, files, loadedAt: new Date(), commit, structured: extractStructured(notes) };
+  const structured = extractStructured(notes);
+  return { notes: withMarketNotes(notes, structured), files, loadedAt: new Date(), commit, structured };
+}
+
+/**
+ * The notes with the notes of the market scan built from `structured`. The database owns the
+ * market scan, so a file of the vault under `search/market/` does not count.
+ */
+export function withMarketNotes(notes: Notes, structured: StructuredData): Notes {
+  const result: Notes = new Map();
+  for (const [path, note] of notes) if (!isMarketPath(path)) result.set(path, note);
+  for (const [path, note] of marketNotes(structured)) result.set(path, note);
+  return result;
 }

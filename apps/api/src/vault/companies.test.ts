@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { getCompanies, getCompany, getListing, watchlist } from "./companies.js";
-import { extractStructured, loadVault, type VaultIndex } from "./load.js";
+import { getCompanies, getCompany, getListing } from "./companies.js";
+import { extractStructured, loadVault, type VaultIndex, withMarketNotes } from "./load.js";
 import { parseNote } from "./parser.js";
 
 const fixtureVault = fileURLToPath(new URL("../../../../fixtures/vault", import.meta.url));
@@ -14,12 +14,13 @@ beforeAll(async () => {
 /** An index that holds only the given notes. */
 function indexOf(notes: Record<string, string>): VaultIndex {
   const parsed = new Map(Object.entries(notes).map(([path, source]) => [path, parseNote(path, source)]));
+  const structured = extractStructured(parsed);
   return {
-    notes: parsed,
+    notes: withMarketNotes(parsed, structured),
     files: new Set(Object.keys(notes)),
     loadedAt: new Date(),
     commit: null,
-    structured: extractStructured(parsed),
+    structured,
   };
 }
 
@@ -31,20 +32,14 @@ const companyIndex = (name: string, ...lines: string[]) =>
   [`# ${name} - listing index`, "", ...HEADER, ...lines].join("\n");
 
 describe("watchlist", () => {
-  it("reads the items of each company and leaves out the instructions for a sweep", () => {
-    const entries = watchlist(index);
-
-    expect(entries.map((entry) => entry.name)).toEqual([
-      "Example Co",
-      "Kestrel Pay",
-      "Orchard Robotics",
-      "Marlow Freight",
-    ]);
-    expect(entries[0]).toEqual({
-      name: "Example Co",
+  it("reads the items of each company", () => {
+    expect(getCompany(index, "example-co")?.watchlist).toEqual({
       mode: "active",
       lastSwept: "2026-10-20",
       board: "https://example.com/careers",
+      recipe: "`location=Singapore`",
+      rendering: "(a made-up job board)\nplain fetch",
+      needsBrowser: false,
       notes: [
         "- Caps **two active applications** for each person, so the shortlist matters more than the",
         "  long list.",
@@ -53,11 +48,11 @@ describe("watchlist", () => {
       pay: "Mid median about SGD 120K (a made-up number)",
       remote: "hybrid, three days in the office",
     });
-    expect(entries[3]).toMatchObject({ mode: "watch", notes: "none" });
+    expect(getCompany(index, "marlow-freight")?.watchlist).toMatchObject({ mode: "watch", notes: "none" });
   });
 
   it("reads an item that continues on the next lines, and text before the first company", () => {
-    const entries = watchlist(
+    const company = getCompany(
       indexOf({
         "search/market/watchlist.md": [
           "# Watchlist",
@@ -70,6 +65,7 @@ describe("watchlist", () => {
           "## Acme",
           "",
           "- **board:** see the careers page",
+          "- **rendering:** client-rendered, needs the browser",
           "- **comp:** about SGD 100K",
           "  (one source)",
           "- **last-swept:** soon",
@@ -78,24 +74,36 @@ describe("watchlist", () => {
           "---",
         ].join("\n"),
       }),
+      "acme",
     );
 
-    expect(entries).toEqual([
-      {
-        name: "Acme",
-        mode: null,
-        lastSwept: null,
-        board: null,
-        notes: "",
-        pay: "about SGD 100K\n(one source)",
-        remote: "",
-      },
-    ]);
+    expect(company?.watchlist).toEqual({
+      mode: null,
+      lastSwept: null,
+      board: "",
+      recipe: "",
+      rendering: "see the careers page\nclient-rendered, needs the browser",
+      needsBrowser: true,
+      notes: "",
+      pay: "about SGD 100K\n(one source)",
+      remote: "",
+    });
+  });
+
+  it("marks a job board that says it needs no browser as a plain fetch", () => {
+    const company = getCompany(
+      indexOf({
+        "search/market/watchlist.md": "## Acme\n\n- **rendering:** client-rendered, but no browser is needed\n",
+      }),
+      "acme",
+    );
+
+    expect(company?.watchlist?.needsBrowser).toBe(false);
   });
 });
 
 describe("getCompanies", () => {
-  it("gives each company with a listing index, in the order of the names", () => {
+  it("gives each company of the market scan, in the order of the names", () => {
     expect(getCompanies(index)).toEqual([
       {
         slug: "example-co",
@@ -181,8 +189,14 @@ describe("getCompany", () => {
     const company = getCompany(index, "example-co");
 
     expect(company?.sweeps).toEqual(["2026-10-20", "2026-10-08", "2026-10-01"]);
-    expect(JSON.stringify(company)).not.toContain("recipe");
-    expect(JSON.stringify(company)).not.toContain("plain fetch");
+    expect(JSON.stringify(company)).not.toContain("First sweep");
+  });
+
+  it("gives a company that is on the watchlist and has no sweep", () => {
+    const company = getCompany(indexOf({ "search/market/watchlist.md": "## Acme\n\n- **mode:** active\n" }), "acme");
+
+    expect(company).toMatchObject({ slug: "acme", name: "Acme", sweeps: [], listings: [] });
+    expect(company?.watchlist).toMatchObject({ mode: "active", lastSwept: null });
   });
 
   it("gives no watchlist entry for a company that is not on the watchlist", () => {
@@ -191,7 +205,7 @@ describe("getCompany", () => {
     expect(company).toEqual({ slug: "acme", name: "Acme", watchlist: null, sweeps: [], listings: [] });
   });
 
-  it("returns null for a company with no listing index", () => {
+  it("returns null for a company that the market scan does not have", () => {
     expect(getCompany(index, "no-such-company")).toBeNull();
   });
 });

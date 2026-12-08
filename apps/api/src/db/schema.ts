@@ -1,6 +1,7 @@
-import { date, integer, jsonb, pgEnum, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { boolean, date, integer, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex } from "drizzle-orm/pg-core";
 import { BRIDGING_ACTIONS, GRADES, REQUIREMENT_KINDS } from "../vault/fit.js";
 import { DIRECTIONS, REGIONS, STATUSES, VERDICTS, type Warning } from "../vault/schema.js";
+import { MODES } from "../vault/market.js";
 import { LISTING_STATES, TRIAGES } from "../vault/shortlist.js";
 
 // The structured data of the vault. The prose stays in the notes. See ADR-0017.
@@ -15,6 +16,7 @@ export const grade = pgEnum("grade", GRADES);
 export const bridgingAction = pgEnum("bridging_action", BRIDGING_ACTIONS);
 export const triage = pgEnum("triage", TRIAGES);
 export const listingState = pgEnum("listing_state", LISTING_STATES);
+export const mode = pgEnum("mode", MODES);
 
 /** The frontmatter of each `applications/<slug>/posting.md`. */
 export const applications = pgTable("applications", {
@@ -72,7 +74,7 @@ export const fitGaps = pgTable(
   (table) => [primaryKey({ columns: [table.applicationSlug, table.position] })],
 );
 
-/** Each row of each `search/market/<company>/index.md`. */
+/** Each row of each company index: the data of a listing that a sweep changes. */
 export const listingIndexRows = pgTable(
   "listing_index_rows",
   {
@@ -94,15 +96,52 @@ export const listingIndexRows = pgTable(
     application: text(),
     warnings: jsonb().$type<Warning[]>().notNull().default([]),
   },
-  (table) => [primaryKey({ columns: [table.company, table.position] })],
+  (table) => [
+    primaryKey({ columns: [table.company, table.position] }),
+    uniqueIndex("listing_index_rows_company_slug").on(table.company, table.slug),
+  ],
 );
 
-/** The day of each sweep in the sweep log of each company index. */
+/** The entries of the sweep log of each company. */
 export const sweeps = pgTable(
   "sweeps",
   {
     company: text().notNull(),
     day: date({ mode: "string" }).notNull(),
+    /** The entry as markdown, without the day: the recipe, the counts and what changed. */
+    log: text().notNull().default(""),
   },
   (table) => [primaryKey({ columns: [table.company, table.day] })],
+);
+
+/** Each company of the market scan, with its watchlist entry. The database owns it. See ADR-0032. */
+export const companies = pgTable("companies", {
+  /** The folder of the company in `search/market/`. */
+  slug: text().primaryKey(),
+  name: text().notNull(),
+  /** The day of the last sweep that the watchlist recorded before the import. */
+  lastSwept: date({ mode: "string" }),
+  onWatchlist: boolean().notNull().default(false),
+  board: text().notNull().default(""),
+  recipe: text().notNull().default(""),
+  rendering: text().notNull().default(""),
+  needsBrowser: boolean().notNull().default(false),
+  notes: text().notNull().default(""),
+  pay: text().notNull().default(""),
+  remote: text().notNull().default(""),
+  mode: mode(),
+});
+
+/** Each listing record: the posting as the first sweep that found it fetched it. See ADR-0028. */
+export const listings = pgTable(
+  "listings",
+  {
+    company: text().notNull(),
+    /** The file name of the listing record without `.md`. */
+    slug: text().notNull(),
+    frontmatter: jsonb().$type<Record<string, unknown>>().notNull(),
+    /** The posting as markdown, with its title line. */
+    body: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.company, table.slug] })],
 );
