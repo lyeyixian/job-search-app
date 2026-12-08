@@ -34,3 +34,4 @@ file that replaces it.
 | [0027](0027-the-database-owns-the-status.md) | The database owns the status of an application | Accepted |
 | [0028](0028-the-database-owns-the-market-scan.md) | The database owns the market scan | Accepted |
 | [0029](0029-a-jobs-table-with-durable-steps.md) | A jobs table with durable steps | Accepted |
+| [0030](0030-server-sent-events-for-a-running-job.md) | Server-sent events for a running job | Accepted |
