@@ -24,6 +24,15 @@ that calls the MCP tools with no model and no key, so a scan costs nothing. The 
 company picks the result: `e2e:limit` stops at the turn limit, `e2e:fail` fails, and `e2e:slow`
 runs for 8 seconds.
 
+To run the real agent, add these lines to `apps/api/.env.local`. Use absolute paths, because the
+file does not expand `~`. Each scan then costs money, up to $3 for each company.
+
+```sh
+VAULT_PATH=/absolute/path/to/vault
+WORKER_AGENT=sdk
+ANTHROPIC_API_KEY_FILE=/absolute/path/to/anthropic-api-key
+```
+
 ## Use your real vault
 
 1. Make a file `apps/api/.env.local`. Git ignores this file.

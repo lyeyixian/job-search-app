@@ -129,9 +129,9 @@ sequenceDiagram
 | `GIT_SSH_COMMAND` | Compose file on the server | Makes `git pull` use the key and the `known_hosts` file in `/deploy-key` |
 | `ANTHROPIC_KEY_FILE` | The environment of `docker compose` on the server | The file with the Anthropic API key. Compose gives it to the worker only, as the secret `anthropic_api_key` at `/run/secrets/anthropic_api_key`. The default is `./anthropic-api-key`. |
 | `ANTHROPIC_API_KEY_FILE` | The environment of the worker | The path of the key inside the worker. The default is `/run/secrets/anthropic_api_key`. |
-| `MCP_URL` | Compose file on the server | The address of the MCP tools of the API, for the worker |
+| `MCP_URL` | Compose file on the server | The address of the MCP tools of the API, for the worker. The default is `http://localhost:3001/api/mcp` in development. |
 | `WORKER_MODEL` | The environment of the worker | The model of a scan. The default is `claude-opus-5-5`. |
-| `WORKER_AGENT` | The environment of the worker, in development only | `fixture` runs a stand-in for the agent that calls the tools with no model. The browser tests use it. |
+| `WORKER_AGENT` | The environment of the worker, or `apps/api/.env.local` in development | `fixture` runs a stand-in for the agent that calls the tools with no model, and `sdk` runs the real agent. The default is `sdk` in production and `fixture` in development. The browser tests always use `fixture`. |
 
 Only `POSTGRES_PASSWORD` and the Anthropic API key hold a secret value. Set the password in the
 environment of the server, not in a file in the repo. The two keys are files on the server and are
