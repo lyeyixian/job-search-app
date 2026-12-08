@@ -23,7 +23,7 @@ sequenceDiagram
         CI-->>Dev: passed checks
         Dev->>Repo: merges to main
         Repo->>CI: starts the release workflow
-        CI->>Reg: pushes both images
+        CI->>Reg: pushes the three images
     end
 ```
 
@@ -54,4 +54,4 @@ when someone edits the title. It runs a shell pattern and installs nothing.
 
 - A branch rule requires the checks workflow and the title workflow to pass.
 - Nobody pushes to `main` directly.
-- The release workflow runs only on `main`, after a merge. It builds and pushes both images.
+- The release workflow runs only on `main`, after a merge. It builds and pushes the three images: Web, the API and the worker.

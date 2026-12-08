@@ -25,11 +25,15 @@ apps/web/e2e/application-board.spec.ts
 - The test title starts with the feature name and the criterion number.
 - The criteria in [Every page](../features/every-page.md) have their own spec file.
 - Each test runs at a desktop size and a phone size.
-- The tests that change data are in `application-board-status.spec.ts` and
-  `watchlist.spec.ts`. They run in the `desktop-writes` and `phone-writes` projects, after all
+- The tests that change data are in `application-board-status.spec.ts`, `watchlist.spec.ts` and
+  `company-scan.spec.ts`. They run in the `desktop-writes` and `phone-writes` projects, after all
   other tests and one at a time, and each test puts the data back. The app cannot remove a
-  company, so `watchlist.spec.ts` removes the companies that it added in the dev database with
-  `psql` and then sends a Refresh. The other tests never see the changed data.
+  company, so `watchlist.spec.ts` and `company-scan.spec.ts` remove the companies that they added,
+  with their listings, sweeps and jobs, in the dev database with `psql`, and then send a Refresh.
+  The other tests never see the changed data.
+- The scan tests run the worker with the stand-in agent, which calls the MCP tools with no model.
+  Each test adds its own company, and its recipe picks the result of the scan. No browser test
+  runs the real agent or spends money.
 - A criterion that cannot be tested in a browser says so in a skipped test with the reason.
 - The browser test of Refresh runs on the fixture vault, where Refresh does not pull. The API
   tests in `apps/api/src/vault/sync.test.ts` make a git repo and a clone of it in a temporary

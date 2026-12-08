@@ -1,7 +1,8 @@
 # Architecture
 
 How the job search app is built. This folder covers version one, the app that reads the vault,
-and the first part of the edit step: a change of status from the board and from Claude Code. The feature spec is in [`../features/`](../features/README.md) and the reasons for each
+the first part of the edit step, a change of status from the board and from Claude Code, and step 3, a
+scan of one company in the worker. The feature spec is in [`../features/`](../features/README.md) and the reasons for each
 choice are in [`../adr/`](../adr/README.md).
 
 | Page | What it shows |
@@ -37,12 +38,16 @@ flowchart TB
     vault[("<b>Vault repo</b><br/>[External: GitHub]<br/><small>Private notes and PDFs</small>")]:::external
     writers(["<b>Skills and the person</b><br/>[Person]<br/><small>Write the notes</small>"]):::external
     claude["<b>Claude Code</b><br/>[External: owner's Mac]<br/><small>Calls the MCP tools</small>"]:::external
+    anthropic["<b>Anthropic API</b><br/>[External]<br/><small>Runs the model of a scan</small>"]:::external
+    boards["<b>Job boards</b><br/>[External]<br/><small>Listings of each company</small>"]:::external
 
     user -- "opens pages, HTTPS" --> tailnet
     claude -- "MCP, HTTPS" --> tailnet
     tailnet -- "forwards, HTTPS" --> app
     app -- "git pull, SSH" --> vault
     writers -- "git push" --> vault
+    app -- "Agent SDK, HTTPS" --> anthropic
+    app -- "fetches job boards, HTTPS" --> boards
 
     classDef person fill:#1f6feb,stroke:#58a6ff,color:#ffffff,rx:8,ry:8
     classDef system fill:#1f6feb,stroke:#58a6ff,color:#ffffff,rx:8,ry:8
@@ -68,10 +73,13 @@ flowchart TB
         api["<b>API</b><br/>[Container: Hono on Node]<br/><small>REST API over the vault</small>"]:::container
         index[("<b>Vault index</b><br/>[Container: API memory]<br/><small>All parsed notes</small>")]:::store
         clone[("<b>Vault clone</b><br/>[Container: git clone]<br/><small>The server's copy</small>")]:::store
-        db[("<b>Database</b><br/>[Container: PostgreSQL]<br/><small>Structured data</small>")]:::store
+        db[("<b>Database</b><br/>[Container: PostgreSQL]<br/><small>Structured data and jobs</small>")]:::store
+        worker["<b>Worker</b><br/>[Container: Agent SDK on Node]<br/><small>Runs /scan for a job</small>"]:::container
     end
 
     github[("<b>Vault repo</b><br/>[External: GitHub]<br/><small>Private notes and PDFs</small>")]:::external
+    anthropic["<b>Anthropic API</b><br/>[External]<br/><small>Runs the model</small>"]:::external
+    boards["<b>Job boards</b><br/>[External]<br/><small>Listings of each company</small>"]:::external
 
     user -- "opens pages, HTTPS" --> serve
     claude -- "MCP at /api/mcp, HTTPS" --> serve
@@ -82,6 +90,11 @@ flowchart TB
     api -- "saves and loads, SQL" --> db
     api -- "runs git pull" --> clone
     clone -- "git pull, SSH" --> github
+    worker -- "takes jobs, saves steps, SQL" --> db
+    worker -- "MCP tools, HTTP" --> api
+    worker -- "reads skills and notes" --> clone
+    worker -- "Agent SDK, HTTPS" --> anthropic
+    worker -- "fetches, HTTPS" --> boards
 
     classDef person fill:#1f6feb,stroke:#58a6ff,color:#ffffff,rx:8,ry:8
     classDef system fill:#1f6feb,stroke:#58a6ff,color:#ffffff,rx:8,ry:8
@@ -94,14 +107,16 @@ flowchart TB
 | Container | Technology | Job |
 |---|---|---|
 | Web | Next.js, TypeScript | Renders each page on the server from API data. Forwards `/api/*` from the browser to the API. Holds no data. |
-| API | Hono on Node, TypeScript | The REST API and the MCP server. Owns the vault clone and the vault index. Serves the OpenAPI document and the docs page. |
+| API | Hono on Node, TypeScript | The REST API and the MCP server. Owns the vault clone and the vault index. Adds a scan job, and streams the changes of a job to the browser. Serves the OpenAPI document and the docs page. |
 | Vault index | A TypeScript object in the API's memory | Holds every parsed note, its links, its backlinks and its warnings, and the structured data as the database last returned it |
-| Database | PostgreSQL with pgvector | Holds the structured data: the frontmatter of each application and the tables of each fit analysis. Owns the status of each application, and all of the market scan: the watchlist, the listing records, the company indexes and the sweep log. |
+| Database | PostgreSQL with pgvector | Holds the structured data: the frontmatter of each application and the tables of each fit analysis. Owns the status of each application, and all of the market scan: the watchlist, the listing records, the company indexes and the sweep log. Holds the jobs of the worker and their steps. |
+| Worker | Claude Agent SDK on Node, TypeScript | Takes a job from the database, runs `/scan` for each company of it, and saves each step. Saves the listings through the MCP tools of the API. Reads the vault clone of the API and does not write it (Proposed). |
+| Anthropic API | Anthropic | Runs the model for the worker. Only the worker has the key. |
 | Claude Code | Claude Code on the owner's Mac | Finds applications and sets a status, and runs `/scan` and `/fit --listing`, through the MCP tools |
 | Vault clone | A git working copy on a volume | The server's copy of the vault, pulled with the deploy key |
 | tailscale serve | Tailscale on the host | Gives the app HTTPS and keeps it private to the tailnet |
 
-Only the Web container has a port on the host. The browser and Claude Code reach the API through
+Only the Web container has a port on the host. The worker has no port. The browser and Claude Code reach the API through
 Web, so the app has one address.
 
 ## What stays out of this repo
@@ -132,12 +147,12 @@ Each step gets its own design and its own decision records before work starts.
      ([ADR-0028](../adr/0028-the-database-owns-the-market-scan.md),
      [ADR-0032](../adr/0032-the-database-owns-the-watchlist.md)). `/scan` and `/fit --listing`
      read and save through MCP tools. The app edits the watchlist.
-   - Next: the worker. A jobs table with durable steps
+   - Done: the worker. A jobs table with durable steps
      ([ADR-0029](../adr/0029-a-jobs-table-with-durable-steps.md)), server-sent events for a
      running job ([ADR-0030](../adr/0030-server-sent-events-for-a-running-job.md)), and limits
      of 60 turns and $3 for each company and $10 for a job
      ([ADR-0031](../adr/0031-limits-on-a-worker-scan.md)). One agent runs each step. No agent
-     starts other agents.
+     starts other agents. `Scan now` on the listings page of a company starts a job.
 4. Find companies outside the watchlist.
 
 ### Backlog

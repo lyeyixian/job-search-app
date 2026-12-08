@@ -1,6 +1,6 @@
 name: Release
 
-# Builds both images after a merge to main and pushes them to the GitHub Container Registry.
+# Builds the three images after a merge to main and pushes them to the GitHub Container Registry.
 on:
   push:
     branches: [main]
@@ -15,7 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        app: [api, web]
+        include:
+          - { app: api, file: api, target: api }
+          - { app: worker, file: api, target: worker }
+          - { app: web, file: web, target: "" }
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -27,7 +30,8 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
-          file: apps/${{ matrix.app }}/Dockerfile
+          file: apps/${{ matrix.file }}/Dockerfile
+          target: ${{ matrix.target }}
           push: true
           tags: |
             ghcr.io/${{ github.repository }}-${{ matrix.app }}:latest
