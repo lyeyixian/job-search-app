@@ -33,6 +33,10 @@ WORKER_AGENT=sdk
 ANTHROPIC_API_KEY_FILE=/absolute/path/to/anthropic-api-key
 ```
 
+The worker reads `.env.local` only when it starts. After a change to the file, stop
+`pnpm dev:worker` and start it again. The `worker ready` line of its log shows the agent:
+`"agent":"sdk"` or `"agent":"fixture"`.
+
 ## Use your real vault
 
 1. Make a file `apps/api/.env.local`. Git ignores this file.
