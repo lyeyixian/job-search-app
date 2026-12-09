@@ -1,4 +1,4 @@
-import { type Job, type JobQueue, type ListingMark, SCAN_LIMITS, type StepResult } from "../jobs/jobs.js";
+import { FIT_LIMITS, type Job, type JobQueue, type ListingMark, SCAN_LIMITS, type StepResult } from "../jobs/jobs.js";
 
 /** The end of one agent run, as the worker reads it from the Agent SDK. */
 export type AgentResult = {
@@ -9,8 +9,13 @@ export type AgentResult = {
   error: string | null;
 };
 
+export type AgentLimits = { maxTurns: number; maxBudgetUsd: number };
+
 /** Runs `/scan` for one company in the vault, with the limits of a step. */
-export type ScanAgent = (company: string, limits: { maxTurns: number; maxBudgetUsd: number }) => Promise<AgentResult>;
+export type ScanAgent = (company: string, limits: AgentLimits) => Promise<AgentResult>;
+
+/** Runs `/fit --listing <company>/<listing>` in the vault, with the limits of a fit analysis. */
+export type FitAgent = (company: string, listing: string, limits: AgentLimits) => Promise<AgentResult>;
 
 /** The day today, as the scan tools write it. */
 export type Today = () => string;
@@ -43,6 +48,7 @@ export async function runJob(queue: JobQueue, job: Job, agent: ScanAgent, today:
         added: null,
         closed: null,
         error: null,
+        application: null,
       });
       continue;
     }
@@ -72,8 +78,59 @@ export async function runJob(queue: JobQueue, job: Job, agent: ScanAgent, today:
       costUsd: result.costUsd,
       ...counts,
       error: result.outcome === "error" ? (result.error ?? "The scan could not finish.") : null,
+      application: null,
     };
     await queue.finishStep(job.id, step.position, saved);
   }
+  return queue.finish(job.id);
+}
+
+/** What happened to the agent, as a step saves it. */
+function ending(result: AgentResult): Pick<StepResult, "state" | "limit"> {
+  return {
+    state: result.outcome === "done" ? "done" : result.outcome === "error" ? "failed" : "stopped",
+    limit: result.outcome === "max-turns" ? "turns" : result.outcome === "max-cost" ? "cost" : null,
+  };
+}
+
+/**
+ * Runs the one step of a fit analysis. The analysis is done when the listing links to an
+ * application, because `save_application` is the one write of `/fit` and links the listing in the
+ * same step. A run that ends without that link made no application.
+ */
+export async function runFit(queue: JobQueue, job: Job, agent: FitAgent): Promise<Job> {
+  const step = job.steps[0];
+  if (!step || step.state !== "waiting" || !step.listing) return queue.finish(job.id);
+  const before = await queue.listingApplication(step.company, step.listing);
+  await queue.startStep(job.id, step.position);
+  let result: AgentResult;
+  try {
+    result = await agent(step.company, step.listing, {
+      maxTurns: FIT_LIMITS.maxTurns,
+      maxBudgetUsd: FIT_LIMITS.maxUsd,
+    });
+  } catch (error) {
+    result = { outcome: "error", turns: 0, costUsd: 0, error: error instanceof Error ? error.message : String(error) };
+  }
+  const application = await queue.listingApplication(step.company, step.listing);
+  const made = application !== null && application !== before;
+  const saved: StepResult = {
+    ...(made ? { state: "done", limit: null } : ending(result)),
+    turns: result.turns,
+    costUsd: result.costUsd,
+    inScope: null,
+    added: null,
+    closed: null,
+    application: made ? application : null,
+    error: made
+      ? null
+      : result.outcome === "error"
+        ? (result.error ?? "The fit analysis could not finish.")
+        : result.outcome === "done"
+          ? "The fit analysis ended with no application."
+          : null,
+  };
+  if (!made && result.outcome === "done") saved.state = "failed";
+  await queue.finishStep(job.id, step.position, saved);
   return queue.finish(job.id);
 }

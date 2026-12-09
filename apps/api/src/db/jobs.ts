@@ -39,7 +39,7 @@ export class PostgresJobQueue implements JobQueue {
     const steps = await tx.select().from(jobSteps).where(eq(jobSteps.jobId, id)).orderBy(asc(jobSteps.position));
     return {
       id: job.id,
-      kind: "scan",
+      kind: job.kind === "fit" ? "fit" : "scan",
       state: job.state,
       createdAt: iso(job.createdAt),
       startedAt: isoOrNull(job.startedAt),
@@ -67,7 +67,7 @@ export class PostgresJobQueue implements JobQueue {
         .select({ id: jobSteps.jobId })
         .from(jobSteps)
         .innerJoin(jobs, eq(jobs.id, jobSteps.jobId))
-        .where(and(inArray(jobSteps.company, companies), inArray(jobs.state, ACTIVE)))
+        .where(and(eq(jobs.kind, "scan"), inArray(jobSteps.company, companies), inArray(jobs.state, ACTIVE)))
         .limit(1);
       if (busy) return null;
       const [job] = await tx.insert(jobs).values({ kind: "scan" }).returning({ id: jobs.id });
@@ -84,10 +84,56 @@ export class PostgresJobQueue implements JobQueue {
       .select({ id: jobs.id })
       .from(jobs)
       .innerJoin(jobSteps, eq(jobs.id, jobSteps.jobId))
-      .where(eq(jobSteps.company, company))
+      .where(and(eq(jobs.kind, "scan"), eq(jobSteps.company, company)))
       .orderBy(desc(jobs.createdAt))
       .limit(1);
     return found ? this.get(found.id) : null;
+  }
+
+  async addFit(company: string, listing: string): Promise<Job | null> {
+    const id = await this.#db.transaction(async (tx) => {
+      // One fit analysis of a listing at a time, as for a scan.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('fit'))`);
+      const [busy] = await tx
+        .select({ id: jobSteps.jobId })
+        .from(jobSteps)
+        .innerJoin(jobs, eq(jobs.id, jobSteps.jobId))
+        .where(
+          and(
+            eq(jobs.kind, "fit"),
+            eq(jobSteps.company, company),
+            eq(jobSteps.listing, listing),
+            inArray(jobs.state, ACTIVE),
+          ),
+        )
+        .limit(1);
+      if (busy) return null;
+      const [job] = await tx.insert(jobs).values({ kind: "fit" }).returning({ id: jobs.id });
+      if (!job) throw new Error("The insert of a job returned no row.");
+      await tx.insert(jobSteps).values({ jobId: job.id, position: 0, company, listing });
+      await notify(tx, job.id);
+      return job.id;
+    });
+    return id ? this.get(id) : null;
+  }
+
+  async latestFit(company: string, listing: string): Promise<Job | null> {
+    const [found] = await this.#db
+      .select({ id: jobs.id })
+      .from(jobs)
+      .innerJoin(jobSteps, eq(jobs.id, jobSteps.jobId))
+      .where(and(eq(jobs.kind, "fit"), eq(jobSteps.company, company), eq(jobSteps.listing, listing)))
+      .orderBy(desc(jobs.createdAt))
+      .limit(1);
+    return found ? this.get(found.id) : null;
+  }
+
+  async listingApplication(company: string, listing: string): Promise<string | null> {
+    const [row] = await this.#db
+      .select({ application: listingIndexRows.application })
+      .from(listingIndexRows)
+      .where(and(eq(listingIndexRows.company, company), eq(listingIndexRows.slug, listing)));
+    return row?.application ?? null;
   }
 
   async claim(): Promise<Job | null> {
@@ -107,7 +153,7 @@ export class PostgresJobQueue implements JobQueue {
           .set({
             state: "failed",
             finishedAt: sql`now()`,
-            error: "The worker stopped during this scan too many times.",
+            error: "The worker stopped during this job too many times.",
           })
           .where(and(eq(jobSteps.jobId, candidate.id), inArray(jobSteps.state, ACTIVE)));
         await tx.update(jobs).set({ state: "failed", finishedAt: sql`now()` }).where(eq(jobs.id, candidate.id));

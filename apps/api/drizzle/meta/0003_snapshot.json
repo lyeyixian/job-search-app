@@ -257,12 +257,8 @@
           "name": "fit_gaps_application_slug_applications_slug_fk",
           "tableFrom": "fit_gaps",
           "tableTo": "applications",
-          "columnsFrom": [
-            "application_slug"
-          ],
-          "columnsTo": [
-            "slug"
-          ],
+          "columnsFrom": ["application_slug"],
+          "columnsTo": ["slug"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -270,10 +266,7 @@
       "compositePrimaryKeys": {
         "fit_gaps_application_slug_position_pk": {
           "name": "fit_gaps_application_slug_position_pk",
-          "columns": [
-            "application_slug",
-            "position"
-          ]
+          "columns": ["application_slug", "position"]
         }
       },
       "uniqueConstraints": {},
@@ -342,12 +335,8 @@
           "name": "fit_requirements_application_slug_applications_slug_fk",
           "tableFrom": "fit_requirements",
           "tableTo": "applications",
-          "columnsFrom": [
-            "application_slug"
-          ],
-          "columnsTo": [
-            "slug"
-          ],
+          "columnsFrom": ["application_slug"],
+          "columnsTo": ["slug"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -355,10 +344,7 @@
       "compositePrimaryKeys": {
         "fit_requirements_application_slug_position_pk": {
           "name": "fit_requirements_application_slug_position_pk",
-          "columns": [
-            "application_slug",
-            "position"
-          ]
+          "columns": ["application_slug", "position"]
         }
       },
       "uniqueConstraints": {},
@@ -486,12 +472,8 @@
           "name": "job_steps_job_id_jobs_id_fk",
           "tableFrom": "job_steps",
           "tableTo": "jobs",
-          "columnsFrom": [
-            "job_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["job_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -499,10 +481,7 @@
       "compositePrimaryKeys": {
         "job_steps_job_id_position_pk": {
           "name": "job_steps_job_id_position_pk",
-          "columns": [
-            "job_id",
-            "position"
-          ]
+          "columns": ["job_id", "position"]
         }
       },
       "uniqueConstraints": {},
@@ -711,10 +690,7 @@
       "compositePrimaryKeys": {
         "listing_index_rows_company_position_pk": {
           "name": "listing_index_rows_company_position_pk",
-          "columns": [
-            "company",
-            "position"
-          ]
+          "columns": ["company", "position"]
         }
       },
       "uniqueConstraints": {},
@@ -756,10 +732,7 @@
       "compositePrimaryKeys": {
         "listings_company_slug_pk": {
           "name": "listings_company_slug_pk",
-          "columns": [
-            "company",
-            "slug"
-          ]
+          "columns": ["company", "slug"]
         }
       },
       "uniqueConstraints": {},
@@ -796,10 +769,7 @@
       "compositePrimaryKeys": {
         "sweeps_company_day_pk": {
           "name": "sweeps_company_day_pk",
-          "columns": [
-            "company",
-            "day"
-          ]
+          "columns": ["company", "day"]
         }
       },
       "uniqueConstraints": {},
@@ -812,113 +782,62 @@
     "public.bridging_action": {
       "name": "bridging_action",
       "schema": "public",
-      "values": [
-        "positioning",
-        "learning"
-      ]
+      "values": ["positioning", "learning"]
     },
     "public.direction": {
       "name": "direction",
       "schema": "public",
-      "values": [
-        "aligned",
-        "caution",
-        "conflict"
-      ]
+      "values": ["aligned", "caution", "conflict"]
     },
     "public.grade": {
       "name": "grade",
       "schema": "public",
-      "values": [
-        "met",
-        "partial",
-        "gap"
-      ]
+      "values": ["met", "partial", "gap"]
     },
     "public.job_state": {
       "name": "job_state",
       "schema": "public",
-      "values": [
-        "waiting",
-        "running",
-        "done",
-        "stopped",
-        "failed"
-      ]
+      "values": ["waiting", "running", "done", "stopped", "failed"]
     },
     "public.limit": {
       "name": "limit",
       "schema": "public",
-      "values": [
-        "turns",
-        "cost",
-        "job-cost"
-      ]
+      "values": ["turns", "cost", "job-cost"]
     },
     "public.listing_state": {
       "name": "listing_state",
       "schema": "public",
-      "values": [
-        "open",
-        "closed",
-        "unknown"
-      ]
+      "values": ["open", "closed", "unknown"]
     },
     "public.mode": {
       "name": "mode",
       "schema": "public",
-      "values": [
-        "active",
-        "watch"
-      ]
+      "values": ["active", "watch"]
     },
     "public.region": {
       "name": "region",
       "schema": "public",
-      "values": [
-        "sg",
-        "remote"
-      ]
+      "values": ["sg", "remote"]
     },
     "public.requirement_kind": {
       "name": "requirement_kind",
       "schema": "public",
-      "values": [
-        "must-have",
-        "nice-to-have"
-      ]
+      "values": ["must-have", "nice-to-have"]
     },
     "public.status": {
       "name": "status",
       "schema": "public",
-      "values": [
-        "analyzed",
-        "applied",
-        "interviewing",
-        "offer",
-        "accepted",
-        "rejected",
-        "dropped"
-      ]
+      "values": ["analyzed", "applied", "interviewing", "offer", "accepted", "rejected", "dropped"]
     },
     "public.triage": {
       "name": "triage",
       "schema": "public",
-      "values": [
-        "shortlist",
-        "maybe",
-        "reject"
-      ]
+      "values": ["shortlist", "maybe", "reject"]
     },
     "public.verdict": {
       "name": "verdict",
       "schema": "public",
-      "values": [
-        "strong-fit",
-        "good-fit",
-        "stretch",
-        "skip"
-      ]
+      "values": ["strong-fit", "good-fit", "stretch", "skip"]
     }
   },
   "schemas": {},

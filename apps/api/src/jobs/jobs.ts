@@ -11,6 +11,12 @@ export type Limit = (typeof LIMITS)[number];
 /** The limits of a scan. See ADR-0031. */
 export const SCAN_LIMITS = { maxTurns: 60, maxStepUsd: 3, maxJobUsd: 10 } as const;
 
+/** The limits of a fit analysis of one listing. The owner agreed to them on 2026-12-09. */
+export const FIT_LIMITS = { maxTurns: 100, maxUsd: 3 } as const;
+
+export const JOB_KINDS = ["scan", "fit"] as const;
+export type JobKind = (typeof JOB_KINDS)[number];
+
 /** A worker that does not renew its lease for this long has stopped. A different worker takes the job. */
 export const LEASE_SECONDS = 120;
 /** A job that failed to finish this many times is `failed`. */
@@ -19,6 +25,10 @@ export const MAX_ATTEMPTS = 3;
 export type Step = {
   position: number;
   company: string;
+  /** The slug of the listing that a fit analysis promotes. Null for a scan. */
+  listing: string | null;
+  /** The slug of the application that a fit analysis made. */
+  application: string | null;
   state: JobState;
   startedAt: string | null;
   finishedAt: string | null;
@@ -33,7 +43,7 @@ export type Step = {
 
 export type Job = {
   id: string;
-  kind: "scan";
+  kind: JobKind;
   state: JobState;
   createdAt: string;
   startedAt: string | null;
@@ -43,7 +53,10 @@ export type Job = {
 };
 
 /** What the worker saves when a step ends. */
-export type StepResult = Pick<Step, "turns" | "costUsd" | "inScope" | "added" | "closed" | "limit" | "error"> & {
+export type StepResult = Pick<
+  Step,
+  "turns" | "costUsd" | "inScope" | "added" | "closed" | "limit" | "error" | "application"
+> & {
   state: "done" | "stopped" | "failed";
 };
 
@@ -56,6 +69,12 @@ export interface JobQueue {
   get(id: string): Promise<Job | null>;
   /** The newest scan of a company. */
   latestScan(company: string): Promise<Job | null>;
+  /** Adds a fit analysis of one listing. Null if one of the same listing is waiting or running. */
+  addFit(company: string, listing: string): Promise<Job | null>;
+  /** The newest fit analysis of one listing. */
+  latestFit(company: string, listing: string): Promise<Job | null>;
+  /** The slug of the application that a listing links to, or null. */
+  listingApplication(company: string, listing: string): Promise<string | null>;
   /** Takes the oldest waiting job, or a running job whose worker stopped. Null if there is none. */
   claim(): Promise<Job | null>;
   /** Moves the lease of a running job forward. */

@@ -2459,8 +2459,10 @@
           "kind": {
             "type": "string",
             "enum": [
-              "scan"
-            ]
+              "scan",
+              "fit"
+            ],
+            "description": "A scan of companies, or a fit analysis of one listing."
           },
           "state": {
             "type": "string",
@@ -2499,7 +2501,7 @@
             "items": {
               "$ref": "#/components/schemas/JobStep"
             },
-            "description": "One step for each company, in the order of the run."
+            "description": "One step for each company of a scan, in the order of the run. One step for a fit analysis."
           }
         },
         "required": [
@@ -2523,6 +2525,22 @@
           "company": {
             "type": "string",
             "example": "example-co"
+          },
+          "listing": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The listing that a fit analysis promotes. `null` for a scan.",
+            "example": null
+          },
+          "application": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The application that a fit analysis made. `null` for a scan.",
+            "example": null
           },
           "state": {
             "type": "string",
@@ -2607,6 +2625,8 @@
         "required": [
           "position",
           "company",
+          "listing",
+          "application",
           "state",
           "startedAt",
           "finishedAt",
@@ -3660,6 +3680,139 @@
         "responses": {
           "200": {
             "description": "The newest scan, or `null` if the company has none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestScan"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The API has no database for jobs. Code `internal_error`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/companies/{company}/listings/{slug}/fits": {
+      "post": {
+        "operationId": "startFit",
+        "summary": "Start a fit analysis of one listing in the worker",
+        "description": "The worker runs `/fit --listing`, which creates an application from the listing. See ADR-0034.",
+        "tags": [
+          "Jobs"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "example-co"
+            },
+            "required": true,
+            "name": "company",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "example": "platform-engineer-1002"
+            },
+            "required": true,
+            "name": "slug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The waiting job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The company has no such listing. Code `note_not_found`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A fit analysis of the listing is waiting or running (`fit_running`), the listing is closed (`listing_closed`), or the listing has an application (`already_promoted`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The API has no database for jobs. Code `internal_error`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The API has no vault index yet. Code `index_not_ready`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/companies/{company}/listings/{slug}/fits/latest": {
+      "get": {
+        "operationId": "getLatestFit",
+        "summary": "Get the newest fit analysis of one listing",
+        "tags": [
+          "Jobs"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "example-co"
+            },
+            "required": true,
+            "name": "company",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "example": "platform-engineer-1002"
+            },
+            "required": true,
+            "name": "slug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The newest fit analysis, or `null` if the listing has none.",
             "content": {
               "application/json": {
                 "schema": {
