@@ -2,9 +2,24 @@ import { and, asc, eq, isNotNull, isNull, lt, or, sql, TransactionRollbackError 
 import type { CompanyRecord, ListingInput, SaveListingsResult, SweepRecord, WatchlistRecord } from "../vault/market.js";
 import { slugOf } from "../vault/market.js";
 import type { Status } from "../vault/schema.js";
-import type { ApplicationRecord, FitTables, StructuredData, StructuredStore } from "../vault/structured.js";
+import type {
+  ApplicationRecord,
+  FitTables,
+  ResumeFiles,
+  StructuredData,
+  StructuredStore,
+} from "../vault/structured.js";
 import type { Database, Transaction } from "./client.js";
-import { applications, companies, fitGaps, fitRequirements, listingIndexRows, listings, sweeps } from "./schema.js";
+import {
+  applications,
+  companies,
+  fitGaps,
+  fitRequirements,
+  listingIndexRows,
+  listings,
+  resumes,
+  sweeps,
+} from "./schema.js";
 
 // Postgres limits one statement to 65535 parameters. A batch of rows stays far below that.
 const BATCH = 500;
@@ -198,6 +213,33 @@ export class PostgresStructuredStore implements StructuredStore {
     });
   }
 
+  async importResumes(read: () => Promise<ResumeFiles[]>): Promise<void> {
+    await this.#db.transaction(async (tx) => {
+      await lockWrites(tx);
+      // The database owns the resumes after their one import. See ADR-0036.
+      const [owned] = await tx.select({ slug: resumes.applicationSlug }).from(resumes).limit(1);
+      if (owned) return;
+      await insertAll(await read(), (batch) =>
+        tx.insert(resumes).values(batch.map(({ slug, yaml, pdf }) => ({ applicationSlug: slug, yaml, pdf }))),
+      );
+    });
+  }
+
+  async saveResume({ slug, yaml, pdf }: ResumeFiles): Promise<void> {
+    await this.#db.transaction(async (tx) => {
+      await lockWrites(tx);
+      await tx
+        .insert(resumes)
+        .values({ applicationSlug: slug, yaml, pdf })
+        .onConflictDoUpdate({ target: resumes.applicationSlug, set: { yaml, pdf, savedAt: sql`now()` } });
+    });
+  }
+
+  async getResume(slug: string): Promise<ResumeFiles | null> {
+    const [row] = await this.#db.select().from(resumes).where(eq(resumes.applicationSlug, slug));
+    return row ? { slug, yaml: row.yaml, pdf: new Uint8Array(row.pdf) } : null;
+  }
+
   async saveListings(company: string, day: string, inputs: ListingInput[]): Promise<SaveListingsResult | null> {
     return this.#db.transaction(async (tx) => {
       await lockWrites(tx);
@@ -354,6 +396,7 @@ export class PostgresStructuredStore implements StructuredStore {
         const sweepRows = await tx.select().from(sweeps).orderBy(asc(sweeps.company), asc(sweeps.day));
         const companyRows = await tx.select().from(companies).orderBy(asc(companies.slug));
         const listingRows = await tx.select().from(listings).orderBy(asc(listings.company), asc(listings.slug));
+        const resumeRows = await tx.select({ slug: resumes.applicationSlug }).from(resumes);
 
         const records = new Map<string, ApplicationRecord>();
         for (const { slug, sourceListing, warnings, detailWarnings, body, ...fields } of applicationRows) {
@@ -396,6 +439,7 @@ export class PostgresStructuredStore implements StructuredStore {
           sweeps: sweepLog,
           companies: companyRecords,
           listings: listingRows,
+          resumes: new Set(resumeRows.map(({ slug }) => slug)),
         };
       },
       // One snapshot: a save that runs at the same time is all in or all out.

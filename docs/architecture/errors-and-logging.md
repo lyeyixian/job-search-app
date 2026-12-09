@@ -17,6 +17,7 @@ How a failure looks to the API, to the person, in the logs and in a trace. See
 | A watchlist with a job board that is not a web address | `400` problem, code `invalid_board` | "The job board must be a web address." below the job board |
 | A new company with the name of a company on the watchlist | `409` problem, code `company_exists` | "Name is already on the watchlist." below the name |
 | `save_application` with a field that breaks the schema, or a slug that is not kebab-case | A tool error with the code `invalid_request` and the fields | The agent fixes the field and saves again |
+| `save_resume` with a resume that the render script of the vault refuses | A tool error with the code `resume_rejected` and one problem on each line, such as `Experience 1, bullet 2: no achievement with this name: <ref>` | Claude Code fixes the resume and saves again. The app keeps the resume from before. |
 | An MCP tool fails | A tool result with `isError`, and the problem code in its text | Claude Code tells the owner what failed |
 | An application has no resume | `404` problem, code `resume_not_found` | "No resume exists yet" |
 | Refresh cannot pull the vault | `502` problem, code `vault_pull_failed` | A banner with the error and the old time |

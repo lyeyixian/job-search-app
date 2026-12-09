@@ -18,5 +18,8 @@ export const config = {
   logLevel: process.env.LOG_LEVEL ?? "info",
   otlpEndpoint: process.env.OTEL_EXPORTER_OTLP_ENDPOINT || undefined,
   // Required in production. The Compose file sets it.
+  // The command that makes a resume PDF. The API adds the folder of `resume.yaml` and runs it in
+  // the vault. See ADR-0036.
+  resumeRender: process.env.RESUME_RENDER || "uv run --quiet tools/resume/render.py",
   databaseUrl: process.env.DATABASE_URL || (process.env.NODE_ENV === "production" ? undefined : devDatabase),
 };

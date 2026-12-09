@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
+import { config } from "../config.js";
 import {
   findApplications,
   getApplicationNote,
@@ -19,6 +20,7 @@ import {
   today,
   updateWatchlist,
 } from "../service/market.js";
+import { getResumeText, saveResume } from "../service/resumes.js";
 import type { ApplicationSummary } from "../vault/applications.js";
 import { MODES } from "../vault/market.js";
 import { DIRECTIONS, REGIONS, STATUSES, VERDICTS } from "../vault/schema.js";
@@ -39,7 +41,7 @@ function answer<T>(result: Result<T, string>, shape: (value: T) => Record<string
 }
 
 /** The MCP server, with a few tools that each do one task. See ADR-0026. */
-export function createMcpServer(store: VaultStore): McpServer {
+export function createMcpServer(store: VaultStore, renderCommand = config.resumeRender): McpServer {
   const server = new McpServer({ name: "job-search", version: "0.1.0" });
 
   server.registerTool(
@@ -306,6 +308,42 @@ export function createMcpServer(store: VaultStore): McpServer {
     },
     async (input) =>
       answer(await saveApplication(store, input), (application) => ({ application: brief(application) })),
+  );
+
+  server.registerTool(
+    "get_resume",
+    {
+      title: "Get a resume",
+      description:
+        "Get the resume.yaml of the tailored resume of one application: the text that made the PDF that the app " +
+        "shows. Read it before you edit a resume with save_resume. tools/resume/resume.typ in the vault defines " +
+        "its keys.",
+      inputSchema: { slug: z.string().describe("The slug of the application, from find_applications.") },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ slug }) => answer(await getResumeText(store, slug), (yaml) => ({ resume: { slug, yaml } })),
+  );
+
+  server.registerTool(
+    "save_resume",
+    {
+      title: "Save a resume",
+      description:
+        "Make the tailored resume PDF of one application from a resume.yaml, and save both. The app runs the " +
+        "render script of the vault: the bullet check, the one-page cap and the Typst compile. If a check fails, " +
+        "nothing is saved, the app keeps the resume from before, and the error lists each problem, one on each " +
+        "line. Correct them and call again. Use it for a hand edit of a resume, and at the end of /resume in place " +
+        "of a write of resume.yaml and a run of render.py. A save replaces the resume of the application.",
+      inputSchema: {
+        slug: z.string().describe("The slug of the application, from find_applications."),
+        yaml: z.string().describe("All of the resume.yaml, with the keys of tools/resume/resume.typ."),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
+    },
+    async ({ slug, yaml }) =>
+      answer(await saveResume(store, renderCommand, slug, yaml), (saved) => ({
+        resume: { slug: saved.slug, pdf: `/api/applications/${saved.slug}/resume.pdf` },
+      })),
   );
 
   return server;

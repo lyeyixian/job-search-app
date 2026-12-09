@@ -1,5 +1,3 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { splitTitle } from "./experience.js";
 import { type FitAnalysis, fitAnalysisFrom, parseFitTables, splitPosting } from "./fit.js";
 import type { VaultIndex } from "./load.js";
@@ -21,7 +19,7 @@ import type { ApplicationRecord, FitTables, Notes } from "./structured.js";
 export type ApplicationSummary = ApplicationFrontmatter & {
   /** The name of the application's folder. */
   slug: string;
-  /** True if the folder has a `resume.pdf`. */
+  /** True if the application has a tailored resume. See ADR-0036. */
   hasResume: boolean;
   warnings: Warning[];
 };
@@ -56,8 +54,6 @@ function byFit(a: ApplicationSummary, b: ApplicationSummary): number {
   );
 }
 
-const resumePath = (slug: string) => `applications/${slug}/resume.pdf`;
-
 function summary(index: VaultIndex, record: ApplicationRecord): ApplicationSummary {
   const { company, title, region, status, captured, verdict, direction } = record.fields;
   return {
@@ -69,7 +65,7 @@ function summary(index: VaultIndex, record: ApplicationRecord): ApplicationSumma
     captured,
     verdict,
     direction,
-    hasResume: index.files.has(resumePath(record.slug)),
+    hasResume: index.structured.resumes.has(record.slug),
     warnings: record.warnings,
   };
 }
@@ -208,13 +204,6 @@ export function getApplication(index: VaultIndex, slug: string): ApplicationDeta
     fit: fit === null ? null : fitAnalysisFrom(index, fit, tables),
     warnings: [...base.warnings, ...record.detailWarnings],
   };
-}
-
-/** The tailored resume PDF of an application, or null if the application has none. */
-export async function readResume(vaultPath: string, index: VaultIndex, slug: string): Promise<Uint8Array | null> {
-  // The index lists the files of the vault, so a slug cannot name a file outside it.
-  if (!index.files.has(resumePath(slug))) return null;
-  return readFile(join(vaultPath, resumePath(slug)));
 }
 
 /** The values of `known` that `present` has, in the order of `known`. */

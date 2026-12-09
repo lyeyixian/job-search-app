@@ -99,8 +99,8 @@ place,
 
 - **The fit analysis comes before the posting.** The fit analysis is what you act on. The posting
   is long, and you read it less often.
-- **The page shows the resume as it prints.** The page does not show the text that you edit to
-  make the resume. You edit that text outside the app.
+- **The page shows the resume as it prints.** The page does not show the text that makes the
+  resume. Claude Code edits that text. See [Edit a resume](edit-a-resume.md).
 - **No fit analysis from before.** When a new fit analysis replaces an old one, the page shows only
   the new one.
 - **No older resume.** The page shows only the current tailored resume. You said on 14 Nov 2026

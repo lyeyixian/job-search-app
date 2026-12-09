@@ -47,6 +47,9 @@ It has at least one note for each case that a criterion names:
 
 - an application in each status except `offer`, with and without a tailored resume. No
   application has the status `offer`, because a criterion of the board needs an empty column.
+- a `resume.yaml` next to each `resume.pdf`, and a stand-in for the render script of the vault in
+  `tools/resume/render.py`. The stand-in runs the same bullet check and prints the same messages,
+  and makes a plain PDF with the title line in it, with no Typst. The tests run it through `uv`.
 - a note with a missing field and a note with a value that the schema does not permit
 - a project note with a link that is not a web address, and a listing record with no `board-id`
 - an application with a status that the schema does not permit and with no verdict

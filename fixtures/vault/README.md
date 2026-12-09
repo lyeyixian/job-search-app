@@ -4,7 +4,11 @@ A made-up vault for tests and local runs. Every person, company and job here is 
 notes follow the frontmatter schema of the real vault.
 
 The applications cover each status except `offer`. The `offer` column of the board stays empty,
-so that a test can check an empty column. Each `resume.pdf` is the same one-page placeholder.
+so that a test can check an empty column. Each `resume.pdf` is the same one-page placeholder. Each
+`resume.yaml` next to it is a made-up resume of Alex Tan.
+
+`tools/resume/render.py` is a stand-in for the render script of the real vault. It runs the same
+bullet check and prints the same messages, and it makes a plain one-page PDF with no Typst.
 
 Some notes are wrong on purpose, so that a test has a case to check:
 

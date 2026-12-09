@@ -69,8 +69,8 @@ flowchart TB
 | Component | Job |
 |---|---|
 | Routes | The HTTP endpoints, one file per resource. Holds no vault logic. A change goes through the service layer. |
-| MCP server | `apps/api/src/mcp/`. The tools at `/api/mcp`: `find_applications` and `set_application_status` for the applications, `get_watchlist`, `get_company_listings`, `save_listings`, `record_sweep`, `update_watchlist` and `add_company` for `/scan`, `get_listing` for `/fit --listing`, `get_application` and `save_application` for `/fit` and `/resume`, and `link_application`. Over Streamable HTTP with no session. A new server answers each request. Not part of the OpenAPI document. |
-| Service layer | `apps/api/src/service/`. Each change and each search that both the routes and the MCP server run. Returns a result with a problem code, so each caller maps it to its own errors. |
+| MCP server | `apps/api/src/mcp/`. The tools at `/api/mcp`: `find_applications` and `set_application_status` for the applications, `get_watchlist`, `get_company_listings`, `save_listings`, `record_sweep`, `update_watchlist` and `add_company` for `/scan`, `get_listing` for `/fit --listing`, `get_application` and `save_application` for `/fit` and `/resume`, `get_resume` and `save_resume` for a resume, and `link_application`. Over Streamable HTTP with no session. A new server answers each request. Not part of the OpenAPI document. |
+| Service layer | `apps/api/src/service/`. Each change and each search that both the routes and the MCP server run. Returns a result with a problem code, so each caller maps it to its own errors. A save of a resume runs the render script of the vault on the YAML in a temporary folder, and saves the YAML and the PDF only if the script makes a PDF. See [ADR-0036](../adr/0036-the-database-owns-the-tailored-resume.md). |
 | Schemas | A Zod schema for each request and response. The one source for validation, types and docs. |
 | OpenAPI | Builds the OpenAPI document from the routes and the schemas. Serves it with a docs page. |
 | Queries | The only way the HTTP layer reads the index. Returns the data for one endpoint. |
