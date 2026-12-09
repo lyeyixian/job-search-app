@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadVault } from "../vault/load.js";
-import { type AgentResult, runJob, type ScanAgent } from "../worker/run.js";
+import { type AgentResult, type FitAgent, runFit, runJob, type ScanAgent } from "../worker/run.js";
 import type { Database } from "./client.js";
 import { PostgresJobQueue } from "./jobs.js";
 import { PostgresStructuredStore } from "./structured.js";
@@ -54,7 +54,7 @@ describe("the jobs table", () => {
     expect(await queue.claim()).toBeNull();
     expect(await queue.get(job.id)).toMatchObject({
       state: "failed",
-      steps: [{ state: "failed", error: "The worker stopped during this scan too many times." }],
+      steps: [{ state: "failed", error: "The worker stopped during this job too many times." }],
     });
   });
 
@@ -141,6 +141,59 @@ describe("the jobs table", () => {
     expect(done).toMatchObject({
       state: "failed",
       steps: [{ state: "failed", error: "The job board did not answer." }],
+    });
+  });
+
+  it("adds a fit analysis of one listing, and refuses a second one of the same listing", async () => {
+    const job = await queue.addFit("marlow-freight", "integration-engineer-4001");
+
+    expect(job).toMatchObject({
+      kind: "fit",
+      state: "waiting",
+      steps: [{ company: "marlow-freight", listing: "integration-engineer-4001", state: "waiting" }],
+    });
+    expect(await queue.addFit("marlow-freight", "integration-engineer-4001")).toBeNull();
+    expect(await queue.addFit("marlow-freight", "sales-engineer-4002")).not.toBeNull();
+    expect((await queue.latestFit("marlow-freight", "integration-engineer-4001"))?.id).toBe(job?.id);
+    // A fit analysis is not a scan of the company.
+    expect(await queue.latestScan("marlow-freight")).toBeNull();
+    expect(await queue.addScan(["marlow-freight"])).not.toBeNull();
+  });
+
+  it("ends a fit analysis as done when the listing links to a new application", async () => {
+    await queue.addFit("marlow-freight", "integration-engineer-4001");
+    const agent: FitAgent = async (company, listing, limits) => {
+      expect(limits).toEqual({ maxTurns: 100, maxBudgetUsd: 3 });
+      await market.linkApplication(company, listing, "marlow-freight-integration-engineer");
+      return { outcome: "done", turns: 14, costUsd: 1.4, error: null };
+    };
+    const job = await queue.claim();
+    if (!job) throw new Error("no job");
+    const done = await runFit(queue, job, agent);
+
+    expect(done).toMatchObject({
+      state: "done",
+      steps: [{ state: "done", application: "marlow-freight-integration-engineer", turns: 14, costUsd: 1.4 }],
+    });
+    await market.linkApplication("marlow-freight", "integration-engineer-4001", null);
+  });
+
+  it("saves a fit analysis that stopped at a limit, or ended with no application", async () => {
+    const run = async (result: AgentResult) => {
+      await queue.addFit("marlow-freight", "integration-engineer-4001");
+      const job = await queue.claim();
+      if (!job) throw new Error("no job");
+      return runFit(queue, job, async () => result);
+    };
+
+    expect((await run({ outcome: "max-cost", turns: 40, costUsd: 3, error: null })).steps[0]).toMatchObject({
+      state: "stopped",
+      limit: "cost",
+      application: null,
+    });
+    expect((await run({ outcome: "done", turns: 9, costUsd: 1, error: null })).steps[0]).toMatchObject({
+      state: "failed",
+      error: "The fit analysis ended with no application.",
     });
   });
 });

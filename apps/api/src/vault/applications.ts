@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { splitTitle } from "./experience.js";
 import { type FitAnalysis, fitAnalysisFrom, parseFitTables, splitPosting } from "./fit.js";
 import type { VaultIndex } from "./load.js";
+import { findLinks, type Note } from "./parser.js";
 import {
   type ApplicationFrontmatter,
   checkApplication,
@@ -90,9 +91,58 @@ export function extractApplications(notes: Notes): Map<string, ApplicationRecord
       fields: { ...base.fields, ...detail.fields },
       warnings: base.warnings,
       detailWarnings: detail.warnings,
+      body: note.body,
     });
   }
   return records;
+}
+
+/** The path of the note of an application. */
+export const postingPath = (slug: string) => `applications/${slug}/posting.md`;
+
+/** True for the note of an application, `applications/<slug>/posting.md`. */
+export function isPostingPath(path: string): boolean {
+  return POSTING.test(path);
+}
+
+/** The frontmatter of an application, with the keys of `SCHEMA.md` of the vault. */
+export function frontmatterOf({ fields }: ApplicationRecord): Record<string, unknown> {
+  return {
+    type: "application",
+    company: fields.company,
+    title: fields.title,
+    region: fields.region,
+    status: fields.status,
+    url: fields.url,
+    "source-listing": fields["source-listing"],
+    captured: fields.captured,
+    verdict: fields.verdict,
+    direction: fields.direction,
+    analyzed: fields.analyzed,
+  };
+}
+
+/**
+ * The note of each application that the database owns. The links and the backlinks of the
+ * vault come from these notes, as from any note. See ADR-0034.
+ */
+export function applicationNotes(records: Iterable<ApplicationRecord>): Notes {
+  const notes: Notes = new Map();
+  for (const record of records) {
+    if (record.body === null) continue;
+    const path = postingPath(record.slug);
+    const note: Note = {
+      path,
+      slug: "posting",
+      type: "application",
+      frontmatter: frontmatterOf(record),
+      body: record.body,
+      links: findLinks(record.body),
+      revisits: [],
+    };
+    notes.set(path, note);
+  }
+  return notes;
 }
 
 /** Reads the tables of each fit analysis. The result goes to the database. */
@@ -129,7 +179,7 @@ export type ApplicationDetail = ApplicationSummary & {
 
 /** All that the vault holds about one application, or null if no application has the slug. */
 export function getApplication(index: VaultIndex, slug: string): ApplicationDetail | null {
-  const note = index.notes.get(`applications/${slug}/posting.md`);
+  const note = index.notes.get(postingPath(slug));
   const record = index.structured.applications.get(slug);
   if (!note || !record) return null;
 

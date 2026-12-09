@@ -139,6 +139,8 @@ describe("getShortlist", () => {
       slug: "orchard-robotics-software-engineer",
       found: true,
       status: "interviewing",
+      verdict: "good-fit",
+      direction: "aligned",
     });
     expect(listings.find((listing) => listing.slug === "platform-engineer-1002")?.application).toBeNull();
   });
@@ -153,7 +155,13 @@ describe("getShortlist", () => {
       }),
     );
 
-    expect(shortlist.listings[0]?.application).toEqual({ slug: "acme-engineer", found: false, status: null });
+    expect(shortlist.listings[0]?.application).toEqual({
+      slug: "acme-engineer",
+      found: false,
+      status: null,
+      verdict: null,
+      direction: null,
+    });
   });
 
   it("narrows to one company and hides promoted listings, and keeps the total and the companies", () => {

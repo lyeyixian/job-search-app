@@ -42,7 +42,7 @@ driver, queries and logging.
 
 | Layer | Choice | Job | Status |
 |---|---|---|---|
-| Agent | `@anthropic-ai/claude-agent-sdk` 0.3.337, with its Claude Code binary | Runs `/scan` for one company, with the vault skills and the MCP tools of the API | [ADR-0019](../adr/0019-a-worker-runs-the-vault-skills-on-request.md) |
+| Agent | `@anthropic-ai/claude-agent-sdk` 0.3.337, with its Claude Code binary | Runs `/scan` for one company or `/fit --listing` for one listing, with the vault skills and the MCP tools of the API | [ADR-0019](../adr/0019-a-worker-runs-the-vault-skills-on-request.md) |
 | Model | `claude-opus-5-5`, set by `WORKER_MODEL` | The model of a scan. The owner chose it on 8 Dec 2026. | Agreed |
 | Sign-in | Anthropic API key in a Compose secret | The key of the Agent SDK | [ADR-0020](../adr/0020-the-worker-uses-an-anthropic-api-key.md) |
 | Wake-up | Postgres `LISTEN` and `NOTIFY` on the channel `jobs` | Wakes the worker for a new job, and the API for a change of a job | [ADR-0030](../adr/0030-server-sent-events-for-a-running-job.md) |

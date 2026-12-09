@@ -1,6 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import { extractApplications, extractFitTables } from "./applications.js";
+import { applicationNotes, extractApplications, extractFitTables, isPostingPath } from "./applications.js";
 import { extractMarket, isMarketPath, marketNotes } from "./market.js";
 import { type Note, parseNote } from "./parser.js";
 import { extractIndexRows } from "./shortlist.js";
@@ -59,16 +59,22 @@ export async function loadVault(vaultPath: string, commit: string | null = null)
     }
   }
   const structured = extractStructured(notes);
-  return { notes: withMarketNotes(notes, structured), files, loadedAt: new Date(), commit, structured };
+  return { notes: withOwnedNotes(notes, structured), files, loadedAt: new Date(), commit, structured };
 }
 
 /**
- * The notes with the notes of the market scan built from `structured`. The database owns the
- * market scan, so a file of the vault under `search/market/` does not count.
+ * The notes with the notes that the database owns built from `structured`: the market scan
+ * (ADR-0028) and, once the database owns them, the applications (ADR-0034). A file of the vault
+ * under `search/market/`, or a `posting.md` of an application, then does not count.
  */
-export function withMarketNotes(notes: Notes, structured: StructuredData): Notes {
+export function withOwnedNotes(notes: Notes, structured: StructuredData): Notes {
+  const owned = [...structured.applications.values()].some(({ body }) => body !== null);
   const result: Notes = new Map();
-  for (const [path, note] of notes) if (!isMarketPath(path)) result.set(path, note);
+  for (const [path, note] of notes) {
+    if (isMarketPath(path) || (owned && isPostingPath(path))) continue;
+    result.set(path, note);
+  }
   for (const [path, note] of marketNotes(structured)) result.set(path, note);
+  if (owned) for (const [path, note] of applicationNotes(structured.applications.values())) result.set(path, note);
   return result;
 }

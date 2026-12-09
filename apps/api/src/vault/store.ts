@@ -1,5 +1,5 @@
 import { trace } from "@opentelemetry/api";
-import { loadVault, type VaultIndex, withMarketNotes } from "./load.js";
+import { loadVault, type VaultIndex, withOwnedNotes } from "./load.js";
 import type { Status } from "./schema.js";
 import type { StructuredStore } from "./structured.js";
 import { type SyncResult, syncVault } from "./sync.js";
@@ -72,7 +72,7 @@ export class VaultStore {
       if (!current) return null;
       const result = await step(name, () => work(structured));
       const data = await step("db.load", () => structured.load());
-      this.#index = { ...current, notes: withMarketNotes(current.notes, data), structured: data };
+      this.#index = { ...current, notes: withOwnedNotes(current.notes, data), structured: data };
       return result;
     });
   }
@@ -89,7 +89,7 @@ export class VaultStore {
     if (structured) {
       await step("db.save", () => structured.save(index.structured));
       index.structured = await step("db.load", () => structured.load());
-      index.notes = withMarketNotes(index.notes, index.structured);
+      index.notes = withOwnedNotes(index.notes, index.structured);
     }
     await step("vault.swap", async () => {
       this.#index = index;

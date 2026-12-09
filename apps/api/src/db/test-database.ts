@@ -33,6 +33,7 @@ export function testStructuredStore(): StructuredStore {
     save: async (data) => (await store).save(data),
     load: async () => (await store).load(),
     setStatus: async (slug, status) => (await store).setStatus(slug, status),
+    saveApplication: async (...args) => (await store).saveApplication(...args),
     saveListings: async (...args) => (await store).saveListings(...args),
     recordSweep: async (...args) => (await store).recordSweep(...args),
     linkApplication: async (...args) => (await store).linkApplication(...args),

@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, lt, or, sql, TransactionRollbackError } from "drizzle-orm";
 import type { CompanyRecord, ListingInput, SaveListingsResult, SweepRecord, WatchlistRecord } from "../vault/market.js";
 import { slugOf } from "../vault/market.js";
 import type { Status } from "../vault/schema.js";
@@ -55,6 +55,58 @@ async function importMarket(tx: Transaction, data: StructuredData): Promise<void
   await insertAll(data.listings, (batch) => tx.insert(listings).values(batch));
 }
 
+/** The row of an application. A status that the database owns wins over the one in the record. */
+function applicationRow(record: ApplicationRecord, owned: Status | null) {
+  const { slug, fields, warnings, detailWarnings, body } = record;
+  return {
+    slug,
+    company: fields.company,
+    title: fields.title,
+    region: fields.region,
+    status: owned ?? fields.status,
+    url: fields.url,
+    sourceListing: fields["source-listing"],
+    captured: fields.captured,
+    verdict: fields.verdict,
+    direction: fields.direction,
+    analyzed: fields.analyzed,
+    body,
+    // The status in the record does not count once the database owns it.
+    warnings: owned ? warnings.filter(({ field }) => field !== "status") : warnings,
+    detailWarnings,
+  };
+}
+
+/**
+ * Imports the applications of the vault, one time, with their notes and their fit tables. An
+ * application that the database already has keeps its status. See ADR-0027 and ADR-0034.
+ */
+async function importApplications(tx: Transaction, data: StructuredData): Promise<void> {
+  const owned = new Map(
+    (
+      await tx
+        .select({ slug: applications.slug, status: applications.status })
+        .from(applications)
+        .where(isNotNull(applications.status))
+    ).map(({ slug, status }) => [slug, status]),
+  );
+  await tx.delete(applications);
+  await insertAll([...data.applications.values()], (batch) =>
+    tx.insert(applications).values(batch.map((record) => applicationRow(record, owned.get(record.slug) ?? null))),
+  );
+  const tables = [...data.fitTables].filter(([slug]) => data.applications.has(slug));
+  await insertAll(
+    tables.flatMap(([slug, { requirements }]) =>
+      requirements.map((row, position) => ({ applicationSlug: slug, position, ...row })),
+    ),
+    (batch) => tx.insert(fitRequirements).values(batch),
+  );
+  await insertAll(
+    tables.flatMap(([slug, { gaps }]) => gaps.map((gap, position) => ({ applicationSlug: slug, position, ...gap }))),
+    (batch) => tx.insert(fitGaps).values(batch),
+  );
+}
+
 async function insertAll<T>(rows: T[], insert: (batch: T[]) => Promise<unknown>): Promise<void> {
   for (let start = 0; start < rows.length; start += BATCH) await insert(rows.slice(start, start + BATCH));
 }
@@ -70,61 +122,64 @@ export class PostgresStructuredStore implements StructuredStore {
   async save(data: StructuredData): Promise<void> {
     await this.#db.transaction(async (tx) => {
       await lockWrites(tx);
-      // The database owns the status of an application that it already has. See ADR-0027.
-      const owned = new Map(
-        (
-          await tx
-            .select({ slug: applications.slug, status: applications.status })
-            .from(applications)
-            .where(isNotNull(applications.status))
-        ).map(({ slug, status }) => [slug, status]),
-      );
-
-      // The fit tables go with their application.
-      await tx.delete(applications);
-
-      await insertAll([...data.applications.values()], (batch) =>
-        tx.insert(applications).values(
-          batch.map(({ slug, fields, warnings, detailWarnings }) => {
-            const status = owned.get(slug);
-            return {
-              slug,
-              company: fields.company,
-              title: fields.title,
-              region: fields.region,
-              status: status ?? fields.status,
-              url: fields.url,
-              sourceListing: fields["source-listing"],
-              captured: fields.captured,
-              verdict: fields.verdict,
-              direction: fields.direction,
-              analyzed: fields.analyzed,
-              // The status in the file does not count once the database owns it.
-              warnings: status ? warnings.filter(({ field }) => field !== "status") : warnings,
-              detailWarnings,
-            };
-          }),
-        ),
-      );
-
-      const tables = [...data.fitTables].filter(([slug]) => data.applications.has(slug));
-      await insertAll(
-        tables.flatMap(([slug, { requirements }]) =>
-          requirements.map((row, position) => ({ applicationSlug: slug, position, ...row })),
-        ),
-        (batch) => tx.insert(fitRequirements).values(batch),
-      );
-      await insertAll(
-        tables.flatMap(([slug, { gaps }]) =>
-          gaps.map((gap, position) => ({ applicationSlug: slug, position, ...gap })),
-        ),
-        (batch) => tx.insert(fitGaps).values(batch),
-      );
+      // The database owns the applications after their one import. See ADR-0034.
+      const [owned] = await tx
+        .select({ slug: applications.slug })
+        .from(applications)
+        .where(isNotNull(applications.body))
+        .limit(1);
+      if (!owned) await importApplications(tx, data);
 
       // The database owns the market scan after its first import. See ADR-0028.
       const [company] = await tx.select({ slug: companies.slug }).from(companies).limit(1);
       if (!company) await importMarket(tx, data);
     });
+  }
+
+  async saveApplication(record: ApplicationRecord, tables: FitTables | null): Promise<boolean> {
+    return this.#db
+      .transaction(async (tx) => {
+        await lockWrites(tx);
+        const [company, listing] = record.fields["source-listing"]?.split("/") ?? [];
+        if (company && listing) {
+          const linked = await tx
+            .update(listingIndexRows)
+            .set({ application: record.slug })
+            .where(and(eq(listingIndexRows.company, company), eq(listingIndexRows.slug, listing)))
+            .returning({ slug: listingIndexRows.slug });
+          if (linked.length === 0) {
+            tx.rollback();
+            return false;
+          }
+        }
+        // An application that exists keeps its status. See ADR-0027.
+        const [found] = await tx
+          .select({ status: applications.status })
+          .from(applications)
+          .where(eq(applications.slug, record.slug));
+        const row = applicationRow(record, found?.status ?? null);
+        // The fit tables go with their application.
+        await tx.delete(applications).where(eq(applications.slug, record.slug));
+        await tx.insert(applications).values(row);
+        if (tables) {
+          if (tables.requirements.length > 0) {
+            await tx
+              .insert(fitRequirements)
+              .values(tables.requirements.map((r, position) => ({ applicationSlug: record.slug, position, ...r })));
+          }
+          if (tables.gaps.length > 0) {
+            await tx
+              .insert(fitGaps)
+              .values(tables.gaps.map((gap, position) => ({ applicationSlug: record.slug, position, ...gap })));
+          }
+        }
+        return true;
+      })
+      .catch((error: unknown) => {
+        // `tx.rollback()` ends the transaction with this error.
+        if (error instanceof TransactionRollbackError) return false;
+        throw error;
+      });
   }
 
   async setStatus(slug: string, status: Status): Promise<boolean> {
@@ -301,12 +356,13 @@ export class PostgresStructuredStore implements StructuredStore {
         const listingRows = await tx.select().from(listings).orderBy(asc(listings.company), asc(listings.slug));
 
         const records = new Map<string, ApplicationRecord>();
-        for (const { slug, sourceListing, warnings, detailWarnings, ...fields } of applicationRows) {
+        for (const { slug, sourceListing, warnings, detailWarnings, body, ...fields } of applicationRows) {
           records.set(slug, {
             slug,
             fields: { ...fields, "source-listing": sourceListing },
             warnings,
             detailWarnings,
+            body,
           });
         }
 
