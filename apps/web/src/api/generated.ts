@@ -952,6 +952,33 @@ export const ShortlistListingApplicationStatus = {
 } as const;
 
 /**
+ * `null` if the application has no verdict.
+ * @nullable
+ */
+export type ShortlistListingApplicationVerdict = typeof ShortlistListingApplicationVerdict[keyof typeof ShortlistListingApplicationVerdict] | null;
+
+
+export const ShortlistListingApplicationVerdict = {
+  'strong-fit': 'strong-fit',
+  'good-fit': 'good-fit',
+  stretch: 'stretch',
+  skip: 'skip',
+} as const;
+
+/**
+ * `null` if the application has no direction.
+ * @nullable
+ */
+export type ShortlistListingApplicationDirection = typeof ShortlistListingApplicationDirection[keyof typeof ShortlistListingApplicationDirection] | null;
+
+
+export const ShortlistListingApplicationDirection = {
+  aligned: 'aligned',
+  caution: 'caution',
+  conflict: 'conflict',
+} as const;
+
+/**
  * The application that the listing was promoted to. `null` if it was not promoted.
  * @nullable
  */
@@ -964,6 +991,16 @@ export type ShortlistListingApplication = {
      * @nullable
      */
   status: ShortlistListingApplicationStatus;
+  /**
+     * `null` if the application has no verdict.
+     * @nullable
+     */
+  verdict: ShortlistListingApplicationVerdict;
+  /**
+     * `null` if the application has no direction.
+     * @nullable
+     */
+  direction: ShortlistListingApplicationDirection;
 } | null;
 
 export interface ShortlistListing {
@@ -1176,6 +1213,33 @@ export const ListingApplicationStatus = {
 } as const;
 
 /**
+ * `null` if the application has no verdict.
+ * @nullable
+ */
+export type ListingApplicationVerdict = typeof ListingApplicationVerdict[keyof typeof ListingApplicationVerdict] | null;
+
+
+export const ListingApplicationVerdict = {
+  'strong-fit': 'strong-fit',
+  'good-fit': 'good-fit',
+  stretch: 'stretch',
+  skip: 'skip',
+} as const;
+
+/**
+ * `null` if the application has no direction.
+ * @nullable
+ */
+export type ListingApplicationDirection = typeof ListingApplicationDirection[keyof typeof ListingApplicationDirection] | null;
+
+
+export const ListingApplicationDirection = {
+  aligned: 'aligned',
+  caution: 'caution',
+  conflict: 'conflict',
+} as const;
+
+/**
  * The application that the listing was promoted to. `null` if it was not promoted.
  * @nullable
  */
@@ -1188,6 +1252,16 @@ export type ListingApplication = {
      * @nullable
      */
   status: ListingApplicationStatus;
+  /**
+     * `null` if the application has no verdict.
+     * @nullable
+     */
+  verdict: ListingApplicationVerdict;
+  /**
+     * `null` if the application has no direction.
+     * @nullable
+     */
+  direction: ListingApplicationDirection;
 } | null;
 
 /**
@@ -1346,11 +1420,15 @@ export interface Targets {
   companies: TargetsCompaniesItem[];
 }
 
+/**
+ * A scan of companies, or a fit analysis of one listing.
+ */
 export type JobKind = typeof JobKind[keyof typeof JobKind];
 
 
 export const JobKind = {
   scan: 'scan',
+  fit: 'fit',
 } as const;
 
 export type JobState = typeof JobState[keyof typeof JobState];
@@ -1391,6 +1469,16 @@ export const JobStepLimit = {
 export interface JobStep {
   position: number;
   company: string;
+  /**
+     * The listing that a fit analysis promotes. `null` for a scan.
+     * @nullable
+     */
+  listing: string | null;
+  /**
+     * The application that a fit analysis made. `null` for a scan.
+     * @nullable
+     */
+  application: string | null;
   state: JobStepState;
   /** @nullable */
   startedAt: string | null;
@@ -1438,6 +1526,7 @@ export interface JobStep {
  */
 export interface Job {
   id: string;
+  /** A scan of companies, or a fit analysis of one listing. */
   kind: JobKind;
   state: JobState;
   createdAt: string;
@@ -1447,7 +1536,7 @@ export interface Job {
   finishedAt: string | null;
   /** The number of times that a worker took the job. */
   attempts: number;
-  /** One step for each company, in the order of the run. */
+  /** One step for each company of a scan, in the order of the run. One step for a fit analysis. */
   steps: JobStep[];
 }
 
@@ -2556,6 +2645,112 @@ export const getGetLatestScanUrl = (company: string,) => {
 export const getLatestScan = async (company: string, options?: Parameters<typeof apiFetch>[1]): Promise<getLatestScanResponse> => {
 
   return apiFetch<getLatestScanResponse>(getGetLatestScanUrl(company),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type startFitResponse202 = {
+  data: Job
+  status: 202
+}
+
+export type startFitResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type startFitResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type startFitResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type startFitResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type startFitResponseSuccess = (startFitResponse202) & {
+  headers: Headers;
+};
+export type startFitResponseError = (startFitResponse404 | startFitResponse409 | startFitResponse500 | startFitResponse503) & {
+  headers: Headers;
+};
+
+export type startFitResponse = (startFitResponseSuccess | startFitResponseError)
+
+export const getStartFitUrl = (company: string,
+    slug: string,) => {
+
+
+
+
+  return `/api/companies/${company}/listings/${slug}/fits`
+}
+
+/**
+ * The worker runs `/fit --listing`, which creates an application from the listing. See ADR-0034.
+ * @summary Start a fit analysis of one listing in the worker
+ */
+export const startFit = async (company: string,
+    slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<startFitResponse> => {
+
+  return apiFetch<startFitResponse>(getStartFitUrl(company,slug),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type getLatestFitResponse200 = {
+  data: LatestScan
+  status: 200
+}
+
+export type getLatestFitResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type getLatestFitResponseSuccess = (getLatestFitResponse200) & {
+  headers: Headers;
+};
+export type getLatestFitResponseError = (getLatestFitResponse500) & {
+  headers: Headers;
+};
+
+export type getLatestFitResponse = (getLatestFitResponseSuccess | getLatestFitResponseError)
+
+export const getGetLatestFitUrl = (company: string,
+    slug: string,) => {
+
+
+
+
+  return `/api/companies/${company}/listings/${slug}/fits/latest`
+}
+
+/**
+ * @summary Get the newest fit analysis of one listing
+ */
+export const getLatestFit = async (company: string,
+    slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<getLatestFitResponse> => {
+
+  return apiFetch<getLatestFitResponse>(getGetLatestFitUrl(company,slug),
   {
     ...options,
     method: 'GET'

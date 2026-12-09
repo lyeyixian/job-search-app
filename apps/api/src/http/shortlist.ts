@@ -1,5 +1,5 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { STATUSES } from "../vault/schema.js";
+import { DIRECTIONS, STATUSES, VERDICTS } from "../vault/schema.js";
 import { getShortlist } from "../vault/shortlist.js";
 import type { VaultStore } from "../vault/store.js";
 import { WarningSchema } from "./applications.js";
@@ -12,6 +12,8 @@ export const PromotionSchema = z
     status: z.enum(STATUSES).nullable().openapi({
       description: "`null` if the application does not exist or has no permitted status.",
     }),
+    verdict: z.enum(VERDICTS).nullable().openapi({ description: "`null` if the application has no verdict." }),
+    direction: z.enum(DIRECTIONS).nullable().openapi({ description: "`null` if the application has no direction." }),
   })
   .nullable()
   .openapi({ description: "The application that the listing was promoted to. `null` if it was not promoted." });

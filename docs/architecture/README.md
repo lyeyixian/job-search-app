@@ -74,7 +74,7 @@ flowchart TB
         index[("<b>Vault index</b><br/>[Container: API memory]<br/><small>All parsed notes</small>")]:::store
         clone[("<b>Vault clone</b><br/>[Container: git clone]<br/><small>The server's copy</small>")]:::store
         db[("<b>Database</b><br/>[Container: PostgreSQL]<br/><small>Structured data and jobs</small>")]:::store
-        worker["<b>Worker</b><br/>[Container: Agent SDK on Node]<br/><small>Runs /scan for a job</small>"]:::container
+        worker["<b>Worker</b><br/>[Container: Agent SDK on Node]<br/><small>Runs /scan and /fit for a job</small>"]:::container
     end
 
     github[("<b>Vault repo</b><br/>[External: GitHub]<br/><small>Private notes and PDFs</small>")]:::external
@@ -109,10 +109,10 @@ flowchart TB
 | Web | Next.js, TypeScript | Renders each page on the server from API data. Forwards `/api/*` from the browser to the API. Holds no data. |
 | API | Hono on Node, TypeScript | The REST API and the MCP server. Owns the vault clone and the vault index. Adds a scan job, or one for each company, and streams the changes of a job or of a scan of all companies to the browser. Serves the OpenAPI document and the docs page. |
 | Vault index | A TypeScript object in the API's memory | Holds every parsed note, its links, its backlinks and its warnings, and the structured data as the database last returned it |
-| Database | PostgreSQL with pgvector | Holds the structured data: the frontmatter of each application and the tables of each fit analysis. Owns the status of each application, and all of the market scan: the watchlist, the listing records, the company indexes and the sweep log. Holds the jobs of the worker and their steps. |
-| Worker | Claude Agent SDK on Node, TypeScript | Takes a job from the database, runs `/scan` for each company of it, and saves each step. Saves the listings through the MCP tools of the API. Reads the vault clone of the API and does not write it ([ADR-0033](../adr/0033-the-worker-reads-the-vault-clone-of-the-api.md)). |
+| Database | PostgreSQL with pgvector | Owns each application: its frontmatter, its status, its posting text and its fit analysis ([ADR-0034](../adr/0034-the-database-owns-the-application.md)). Owns all of the market scan: the watchlist, the listing records, the company indexes and the sweep log. Holds the jobs of the worker and their steps. |
+| Worker | Claude Agent SDK on Node, TypeScript | Takes a job from the database, runs `/scan` for each company of a scan or `/fit --listing` for a fit analysis, and saves each step. Saves the listings and the applications through the MCP tools of the API. Reads the vault clone of the API and does not write it ([ADR-0033](../adr/0033-the-worker-reads-the-vault-clone-of-the-api.md)). |
 | Anthropic API | Anthropic | Runs the model for the worker. Only the worker has the key. |
-| Claude Code | Claude Code on the owner's Mac | Finds applications and sets a status, and runs `/scan` and `/fit --listing`, through the MCP tools |
+| Claude Code | Claude Code on the owner's Mac | Finds applications and sets a status, and runs `/scan`, `/fit` and `/resume`, through the MCP tools |
 | Vault clone | A git working copy on a volume | The server's copy of the vault, pulled with the deploy key |
 | tailscale serve | Tailscale on the host | Gives the app HTTPS and keeps it private to the tailnet |
 
@@ -139,8 +139,10 @@ Each step gets its own design and its own decision records before work starts.
      MCP server share one service layer
      ([ADR-0026](../adr/0026-one-service-layer-and-task-shaped-mcp-tools.md)). The database owns
      the status ([ADR-0027](../adr/0027-the-database-owns-the-status.md)).
-   - Later, with the worker: the database owns all the structured data, and the skills save
-     through tools such as `save_fit_analysis`.
+   - Done: the database owns each application, with its posting text and its fit analysis
+     ([ADR-0034](../adr/0034-the-database-owns-the-application.md)). `/fit` saves through the
+     MCP tool `save_application`, and `Create application` on the page of a listing runs
+     `/fit --listing` in the worker, with limits of 100 turns and $3.
 3. Run a scan of one company from the app, in the worker
    ([ADR-0019](../adr/0019-a-worker-runs-the-vault-skills-on-request.md)).
    - Done: the database owns the market scan and the watchlist

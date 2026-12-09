@@ -90,6 +90,7 @@ describe("the scan all routes", () => {
         closed: 0,
         limit: null,
         error: null,
+        application: null,
       });
       await queue.finish(id);
       events.changed(id);

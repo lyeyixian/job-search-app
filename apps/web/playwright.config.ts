@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const WRITES = /(application-board-status|watchlist|company-scan)\.spec\.ts/;
+const WRITES = /(application-board-status|watchlist|company-scan|promote-a-listing)\.spec\.ts/;
 
 // Each test runs at a desktop size and a phone size, against both services on the fixture vault.
 export default defineConfig({
@@ -16,18 +16,20 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: WRITES },
     { name: "phone", use: { ...devices["Pixel 7"] }, testIgnore: WRITES },
-    // The tests that change data run after all the others, one project at a time, so no other
-    // test sees their changes.
+    // The tests that change data run after all the others, one project at a time and one test at
+    // a time, so no other test sees their changes. The scan and fit tests share the one worker.
     {
       name: "desktop-writes",
       use: { ...devices["Desktop Chrome"] },
       testMatch: WRITES,
+      workers: 1,
       dependencies: ["desktop", "phone"],
     },
     {
       name: "phone-writes",
       use: { ...devices["Pixel 7"] },
       testMatch: WRITES,
+      workers: 1,
       dependencies: ["desktop-writes"],
     },
   ],

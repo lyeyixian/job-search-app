@@ -30,7 +30,13 @@ describe("GET /api/shortlist", () => {
       level: "Mid",
       reason: "Backend work on developer tools",
       firstSeen: "2026-10-01",
-      application: { slug: "example-co-backend-engineer", found: true, status: "applied" },
+      application: {
+        slug: "example-co-backend-engineer",
+        found: true,
+        status: "applied",
+        verdict: "good-fit",
+        direction: "aligned",
+      },
       warnings: [],
     });
   });

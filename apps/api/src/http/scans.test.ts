@@ -57,6 +57,46 @@ describe("the scan routes", () => {
     expect(none).toEqual({ job: null });
   });
 
+  const startFit = (company: string, slug: string) =>
+    app.request(`/api/companies/${company}/listings/${slug}/fits`, { method: "POST" });
+
+  it("POST /companies/{company}/listings/{slug}/fits starts a fit analysis of a listing with any triage", async () => {
+    // `reject`, open.
+    const response = await startFit("marlow-freight", "sales-engineer-4002");
+    expect(response.status).toBe(202);
+    expect(JobSchema.parse(await response.json())).toMatchObject({
+      kind: "fit",
+      state: "waiting",
+      steps: [{ company: "marlow-freight", listing: "sales-engineer-4002" }],
+    });
+    const second = await startFit("marlow-freight", "sales-engineer-4002");
+    expect(second.status).toBe(409);
+    expect(await code(second)).toBe("fit_running");
+
+    const latest = await (
+      await app.request("/api/companies/marlow-freight/listings/sales-engineer-4002/fits/latest")
+    ).json();
+    expect(latest.job).toMatchObject({ kind: "fit" });
+    const none = await (
+      await app.request("/api/companies/marlow-freight/listings/integration-engineer-4001/fits/latest")
+    ).json();
+    expect(none).toEqual({ job: null });
+  });
+
+  it("refuses a fit analysis of a closed listing, a promoted listing and a listing that does not exist", async () => {
+    const closed = await startFit("example-co", "data-engineer-1004");
+    expect(closed.status).toBe(409);
+    expect(await code(closed)).toBe("listing_closed");
+
+    const promoted = await startFit("example-co", "backend-engineer-1001");
+    expect(promoted.status).toBe(409);
+    expect(await code(promoted)).toBe("already_promoted");
+
+    const missing = await startFit("example-co", "no-such-listing");
+    expect(missing.status).toBe(404);
+    expect(await code(missing)).toBe("note_not_found");
+  });
+
   it("GET /jobs/{id}/events sends the current state, each change, and ends with the job", async () => {
     const job = await queue.addScan(["orchard-robotics"]);
     if (!job) throw new Error("no job");
@@ -92,6 +132,7 @@ describe("the scan routes", () => {
       closed: 0,
       limit: null,
       error: null,
+      application: null,
     });
     await queue.finish(job.id);
     events.changed(job.id);

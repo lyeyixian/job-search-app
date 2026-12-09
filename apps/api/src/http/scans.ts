@@ -1,8 +1,9 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { streamSSE } from "hono/streaming";
 import { ended, type JobEvents } from "../jobs/events.js";
-import { JOB_STATES, type JobQueue, LIMITS } from "../jobs/jobs.js";
+import { JOB_KINDS, JOB_STATES, type JobQueue, LIMITS } from "../jobs/jobs.js";
 import type { ScanAllRuns } from "../jobs/scan-all.js";
+import { startFit } from "../service/fits.js";
 import { startScan } from "../service/scans.js";
 import type { VaultStore } from "../vault/store.js";
 import { type AppEnv, problem, problemContent } from "./problem.js";
@@ -19,6 +20,14 @@ const StepSchema = z
   .object({
     position: z.int(),
     company: z.string().openapi({ example: "example-co" }),
+    listing: z
+      .string()
+      .nullable()
+      .openapi({ description: "The listing that a fit analysis promotes. `null` for a scan.", example: null }),
+    application: z
+      .string()
+      .nullable()
+      .openapi({ description: "The application that a fit analysis made. `null` for a scan.", example: null }),
     state: z.enum(JOB_STATES),
     startedAt: time,
     finishedAt: time,
@@ -35,19 +44,22 @@ const StepSchema = z
 export const JobSchema = z
   .object({
     id: z.uuid(),
-    kind: z.literal("scan"),
+    kind: z.enum(JOB_KINDS).openapi({ description: "A scan of companies, or a fit analysis of one listing." }),
     state: z.enum(JOB_STATES),
     createdAt: z.iso.datetime({ offset: true }),
     startedAt: time,
     finishedAt: time,
     attempts: z.int().openapi({ description: "The number of times that a worker took the job." }),
-    steps: z.array(StepSchema).openapi({ description: "One step for each company, in the order of the run." }),
+    steps: z.array(StepSchema).openapi({
+      description: "One step for each company of a scan, in the order of the run. One step for a fit analysis.",
+    }),
   })
   .openapi("Job", { description: "A job of the worker. See ADR-0029." });
 
 const LatestScanSchema = z.object({ job: JobSchema.nullable() }).openapi("LatestScan");
 
 const company = z.string().openapi({ param: { name: "company", in: "path" }, example: "example-co" });
+const listing = z.string().openapi({ param: { name: "slug", in: "path" }, example: "platform-engineer-1002" });
 const id = z.uuid().openapi({ param: { name: "id", in: "path" } });
 
 const noJobs = { description: "The API has no database for jobs. Code `internal_error`.", content: problemContent };
@@ -82,6 +94,43 @@ const latestScanRoute = createRoute({
   responses: {
     200: {
       description: "The newest scan, or `null` if the company has none.",
+      content: { "application/json": { schema: LatestScanSchema } },
+    },
+    500: noJobs,
+  },
+});
+
+const startFitRoute = createRoute({
+  method: "post",
+  path: "/companies/{company}/listings/{slug}/fits",
+  operationId: "startFit",
+  summary: "Start a fit analysis of one listing in the worker",
+  description: "The worker runs `/fit --listing`, which creates an application from the listing. See ADR-0034.",
+  tags: ["Jobs"],
+  request: { params: z.object({ company, slug: listing }) },
+  responses: {
+    202: { description: "The waiting job.", content: { "application/json": { schema: JobSchema } } },
+    404: { description: "The company has no such listing. Code `note_not_found`.", content: problemContent },
+    409: {
+      description:
+        "A fit analysis of the listing is waiting or running (`fit_running`), the listing is closed (`listing_closed`), or the listing has an application (`already_promoted`).",
+      content: problemContent,
+    },
+    500: noJobs,
+    503: { description: "The API has no vault index yet. Code `index_not_ready`.", content: problemContent },
+  },
+});
+
+const latestFitRoute = createRoute({
+  method: "get",
+  path: "/companies/{company}/listings/{slug}/fits/latest",
+  operationId: "getLatestFit",
+  summary: "Get the newest fit analysis of one listing",
+  tags: ["Jobs"],
+  request: { params: z.object({ company, slug: listing }) },
+  responses: {
+    200: {
+      description: "The newest fit analysis, or `null` if the listing has none.",
       content: { "application/json": { schema: LatestScanSchema } },
     },
     500: noJobs,
@@ -130,6 +179,18 @@ export function scanRoutes(store: VaultStore, scans: Scans | null) {
     .openapi(latestScanRoute, async (c) => {
       if (!scans) return problem(c, "internal_error", missing);
       return c.json({ job: await scans.queue.latestScan(c.req.valid("param").company) }, 200);
+    })
+    .openapi(startFitRoute, async (c) => {
+      if (!scans) return problem(c, "internal_error", missing);
+      const { company: owner, slug } = c.req.valid("param");
+      const result = await startFit(store, scans.queue, owner, slug);
+      if (!result.ok) return problem(c, result.code, result.detail);
+      return c.json(result.value, 202);
+    })
+    .openapi(latestFitRoute, async (c) => {
+      if (!scans) return problem(c, "internal_error", missing);
+      const { company: owner, slug } = c.req.valid("param");
+      return c.json({ job: await scans.queue.latestFit(owner, slug) }, 200);
     })
     .openapi(getJobRoute, async (c) => {
       if (!scans) return problem(c, "internal_error", missing);

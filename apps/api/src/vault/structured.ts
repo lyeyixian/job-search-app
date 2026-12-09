@@ -13,6 +13,11 @@ export type ApplicationRecord = {
   warnings: Warning[];
   /** The warnings of the keys that only the page of the application reads. */
   detailWarnings: Warning[];
+  /**
+   * The note below the frontmatter: the posting text and the `## Fit analysis` section. Null
+   * only for a database from before the one import of the applications. See ADR-0034.
+   */
+  body: string | null;
 };
 
 /** One row of the requirements table of a fit analysis. */
@@ -55,8 +60,8 @@ export type IndexRecord = {
 };
 
 /**
- * The structured data: the frontmatter of each application, the tables of each fit analysis, and
- * all of the market scan. The prose of the applications and the experience stays in the notes.
+ * The data that the database owns: each application with its fit analysis, and all of the market
+ * scan. The prose of the experience stays in the notes. See ADR-0034.
  */
 export type StructuredData = {
   /** Keyed by the slug of the application. */
@@ -76,11 +81,17 @@ export type StructuredData = {
 /** Saves and loads the structured data. The API keeps it in Postgres. */
 export interface StructuredStore extends MarketWriter {
   /**
-   * Replaces the data of the applications in one step. An application that already has a status
-   * keeps it (ADR-0027). The market scan is saved only into a database that has none of it yet,
-   * as its one import (ADR-0028).
+   * The one import of the vault. The applications are saved only into a database that owns none
+   * of them yet (ADR-0034). An application that already has a status keeps it (ADR-0027). The
+   * market scan is saved only into a database that has none of it yet (ADR-0028).
    */
   save(data: StructuredData): Promise<void>;
+  /**
+   * Adds an application, or replaces all of the application with the same slug, with its fit
+   * tables. An application that exists keeps its status. With a source listing, the listing links
+   * to the application in the same step. False if the source listing does not exist.
+   */
+  saveApplication(record: ApplicationRecord, tables: FitTables | null): Promise<boolean>;
   load(): Promise<StructuredData>;
   /** Sets the status of one application. False if no application has the slug. */
   setStatus(slug: string, status: Status): Promise<boolean>;

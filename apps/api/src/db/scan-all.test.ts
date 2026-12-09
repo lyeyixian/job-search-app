@@ -39,6 +39,7 @@ describe("the scans of all companies", () => {
       closed: 1,
       limit: state === "stopped" ? "cost" : null,
       error: state === "failed" ? "The job board did not answer." : null,
+      application: null,
     });
     await queue.finish(job.id);
   }

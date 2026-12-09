@@ -11,7 +11,7 @@ Which parts make up the API, and which part may call which?
 flowchart TB
     web["<b>Web</b><br/>[Container: Next.js]<br/><small>Renders pages</small>"]:::container
     claude["<b>Claude Code</b><br/>[External: owner's Mac]<br/><small>Calls the MCP tools</small>"]:::external
-    worker["<b>Worker</b><br/>[Container: Agent SDK on Node]<br/><small>Runs /scan for a job</small>"]:::container
+    worker["<b>Worker</b><br/>[Container: Agent SDK on Node]<br/><small>Runs /scan and /fit for a job</small>"]:::container
 
     subgraph api["API"]
         mcp["<b>MCP server</b><br/>[Component: MCP SDK]<br/><small>Task-shaped tools</small>"]:::component
@@ -78,7 +78,7 @@ flowchart TB
 | Component | Job |
 |---|---|
 | Routes | The HTTP endpoints, one file per resource. Holds no vault logic. A change goes through the service layer. |
-| MCP server | `apps/api/src/mcp/`. The tools at `/api/mcp`: `find_applications` and `set_application_status` for the applications, `get_watchlist`, `get_company_listings`, `save_listings`, `record_sweep`, `update_watchlist` and `add_company` for `/scan`, and `get_listing` and `link_application` for `/fit --listing`. Over Streamable HTTP with no session. A new server answers each request. Not part of the OpenAPI document. |
+| MCP server | `apps/api/src/mcp/`. The tools at `/api/mcp`: `find_applications` and `set_application_status` for the applications, `get_watchlist`, `get_company_listings`, `save_listings`, `record_sweep`, `update_watchlist` and `add_company` for `/scan`, `get_listing` for `/fit --listing`, `get_application` and `save_application` for `/fit` and `/resume`, and `link_application`. Over Streamable HTTP with no session. A new server answers each request. Not part of the OpenAPI document. |
 | Service layer | `apps/api/src/service/`. Each change and each search that both the routes and the MCP server run. Returns a result with a problem code, so each caller maps it to its own errors. |
 | Schemas | A Zod schema for each request and response. The one source for validation, types and docs. |
 | OpenAPI | Builds the OpenAPI document from the routes and the schemas. Serves it with a docs page. |
@@ -94,13 +94,14 @@ flowchart TB
 
 ## What the database holds
 
-The structured data of the vault. The prose stays in the notes. See
-[ADR-0017](../adr/0017-structured-data-in-a-database.md). The schema is
+The applications and the market scan. The prose of the experience stays in the notes. See
+[ADR-0017](../adr/0017-structured-data-in-a-database.md) and
+[ADR-0034](../adr/0034-the-database-owns-the-application.md). The schema is
 `apps/api/src/db/schema.ts`, and the migrations are in `apps/api/drizzle/`.
 
 | Table | One row for each |
 |---|---|
-| `applications` | Application. The keys of the frontmatter of `posting.md`, checked, and their warnings. |
+| `applications` | Application. The keys of its frontmatter, checked, their warnings, and the body: the posting text and the `## Fit analysis` section as markdown. |
 | `fit_requirements` | Row of the requirements table of a fit analysis. The evidence cell stays as text. |
 | `fit_gaps` | Gap of a fit analysis, with its bridging action |
 | `companies` | Company of the market scan, with its watchlist entry |
@@ -108,13 +109,23 @@ The structured data of the vault. The prose stays in the notes. See
 | `listing_index_rows` | Listing in the index of a company: the triage, the reason, the days and the state |
 | `sweeps` | Entry of the sweep log of a company: the day and the text |
 | `jobs` | Job of the worker: its state, its lease and the number of attempts ([ADR-0029](../adr/0029-a-jobs-table-with-durable-steps.md)) |
-| `job_steps` | Step of a job, one for each company of a scan: its state, turns, cost, counts, limit and error |
+| `job_steps` | Step of a job, one for each company of a scan, or one for the listing of a fit analysis: its state, turns, cost, counts, limit, error and the application that it made |
 | `scan_all_jobs` | Job that one press of `Scan all` added, with the id of the press and the position of the job ([ADR-0035](../adr/0035-scan-all-is-one-job-for-each-company.md)) |
 
 A value that breaks the vault's rules is `null` in its column, and its warning is in the
-`warnings` column. The API copies the data of the applications from the vault on each load
-([ADR-0025](../adr/0025-copy-the-structured-data-on-each-load.md)). The pages read the copy that
-the database returned, which the index holds in memory until the next load.
+`warnings` column. The pages read the data that the database returned, which the index holds in
+memory until the next load.
+
+The database owns the applications ([ADR-0034](../adr/0034-the-database-owns-the-application.md)).
+The first load into a database with no application that has a body imports each
+`applications/<slug>/posting.md` of the vault, with its body and its fit tables. An application
+that the database had before keeps its status. After that, a load does not read the `posting.md`
+files, and only `save_application` and a change of status change an application. The index builds
+the note of each application from the data, so that the links, the backlinks and the fit analysis
+work as they did with the files. `save_application` reads the fit tables out of the
+`## Fit analysis` section of the body with the reader of
+[ADR-0015](../adr/0015-api-reads-the-fit-analysis.md), and links the source listing in the same
+transaction.
 
 The database owns the market scan ([ADR-0028](../adr/0028-the-database-owns-the-market-scan.md),
 [ADR-0032](../adr/0032-the-database-owns-the-watchlist.md)). The first load into a database with
@@ -361,14 +372,15 @@ is the application with the new status, or a tool error with the problem code.
 ## Parts of the worker
 
 The worker is `apps/api/src/worker.ts`, a second entry point of the API package. It has no HTTP
-server and no index. It reads the vault only for the skill and for `search/direction.md`.
+server and no index. It reads the vault only for the skills and the curated notes.
 
 | Part | Job |
 |---|---|
 | Loop | Waits for `NOTIFY jobs`, or for 30 seconds, then takes the oldest waiting job with `FOR UPDATE SKIP LOCKED`. Renews the lease of 120 seconds every 30 seconds while the job runs. |
-| Job runner | `apps/api/src/worker/run.ts`. Runs each step that is not done, one after the other. Gives each step a budget of $3, or less if the job has spent near $10. Counts the listings before and after the step, and saves the step as `done`, `stopped` or `failed`. |
+| Job runner | `apps/api/src/worker/run.ts`. For a scan, runs each step that is not done, one after the other. Gives each step a budget of $3, or less if the job has spent near $10. Counts the listings before and after the step, and saves the step as `done`, `stopped` or `failed`. For a fit analysis, runs its one step with 100 turns and $3. The step is `done` when the listing links to a new application after the run, whatever the agent returned, because `save_application` is the one write of `/fit`. A run that ends with no application is `failed`. |
 | Scan agent | `apps/api/src/worker/agent.ts`. Runs `/scan <company>` through the Agent SDK in the vault folder, with 60 turns, the step budget, the tools `Bash`, `Read`, `Grep`, `Glob` and `WebFetch`, and the MCP tools of the API. Keeps no session. |
-| Stand-in agent | `apps/api/src/worker/fixture-agent.ts`. Calls the same MCP tools with no model, for the browser tests. `WORKER_AGENT=fixture` selects it. |
+| Fit agent | `apps/api/src/worker/agent.ts`. Runs `/fit --listing <company>/<listing>` the same way, with the tools `Read`, `Grep` and `Glob` and the MCP tools of the API. It fetches nothing and writes no file. |
+| Stand-in agent | `apps/api/src/worker/fixture-agent.ts`. Calls the same MCP tools with no model, for the browser tests, for a scan and for a fit analysis. `WORKER_AGENT=fixture` selects it. |
 
 ## Sequence: a scan
 
@@ -406,6 +418,12 @@ sequenceDiagram
         Web-->>User: Done with the counts, or Stopped at a limit, or Failed with the reason
     end
 ```
+
+A fit analysis runs the same way. `Create application` on the page of a listing posts a fit
+analysis of the listing, and the API answers `409` with `fit_running`, `listing_closed` or
+`already_promoted` in place of `scan_running`. The worker runs `/fit --listing`, which calls
+`get_listing` and then `save_application` one time. The page shows `Analyzing`, then the verdict
+and the direction of the new application with the cost and the minutes.
 
 A worker that stops in the middle of a job does not renew the lease. When the lease runs out, the
 next claim takes the job again and runs each step that is not done. The writes of a scan give the

@@ -100,7 +100,7 @@ export class PostgresScanAllRuns implements ScanAllRuns {
               .select({ company: jobSteps.company })
               .from(jobSteps)
               .innerJoin(jobs, eq(jobs.id, jobSteps.jobId))
-              .where(and(inArray(jobSteps.company, companies), inArray(jobs.state, ACTIVE)));
+              .where(and(eq(jobs.kind, "scan"), inArray(jobSteps.company, companies), inArray(jobs.state, ACTIVE)));
       const skip = new Set(busy.map(({ company }) => company));
       const free = companies.filter((company) => !skip.has(company));
       if (free.length === 0) return "empty" as const;

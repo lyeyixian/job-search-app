@@ -20,9 +20,13 @@ How a failure looks to the API, to the person, in the logs and in a trace. See
 | `Scan now` for a job board that needs a browser | `409` problem, code `needs_browser` | "Scan this job board from Claude Code on your Mac." |
 | `Scan all` while a scan of all companies is waiting or running | `409` problem, code `scan_running` | "A scan of all companies is already waiting or running." |
 | `Scan all` when each company was swept today, or has a scan that is waiting or running | `409` problem, code `nothing_to_scan` | "No company needs a scan today." |
+| `Create application` for a listing with a fit analysis that is waiting or running | `409` problem, code `fit_running` | "A fit analysis of this listing is already waiting or running." |
+| `Create application` for a closed listing | `409` problem, code `listing_closed` | "This listing is closed." The page shows no button for it. |
+| `Create application` for a listing that has an application | `409` problem, code `already_promoted` | "This listing already has an application." The page shows no button for it. |
+| `save_application` with a field that breaks the schema, or a slug that is not kebab-case | A tool error with the code `invalid_request` and the fields | The agent fixes the field and saves again |
 | A job id that no job has | `404` problem, code `job_not_found` | Nothing. Only the event stream and the job route send it. |
-| A scan stops at a limit | `200`, the job with the state `stopped` and the limit of its step | `Stopped at a limit` and the limit |
-| A scan fails, for example on a job board that does not answer | `200`, the job with the state `failed` and the error of its step | `Failed` and the error in one sentence |
+| A scan or a fit analysis stops at a limit | `200`, the job with the state `stopped` and the limit of its step | `Stopped at a limit` and the limit |
+| A scan or a fit analysis fails, for example on a job board that does not answer | `200`, the job with the state `failed` and the error of its step | `Failed` and the error in one sentence |
 | An MCP tool fails | A tool result with `isError`, and the problem code in its text | Claude Code tells the owner what failed |
 | An application has no resume | `404` problem, code `resume_not_found` | "No resume exists yet" |
 | Refresh cannot pull the vault | `502` problem, code `vault_pull_failed` | A banner with the error and the old time |
