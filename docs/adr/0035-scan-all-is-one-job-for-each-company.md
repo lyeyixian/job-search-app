@@ -26,7 +26,7 @@ progress and the totals.
 
 - A loop of the agent costs at most $3, as for `Scan now`. A press of `Scan all` costs about $33
   today and has no cap.
-- The worker runs the jobs one after the other, so a press takes about 4 to 5 hours today. A
+- The worker runs the jobs one after the other, so a press takes about 2.5 to 3.5 hours today. A
   `Scan now` after the press waits until the jobs of the press end.
 - A company with a scan that is waiting or running is not in the press. A scan of one company in
   the press is refused, as for any busy company.
