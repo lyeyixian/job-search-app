@@ -1,7 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
-import { findApplications, type Result, setApplicationStatus } from "../service/applications.js";
+import {
+  findApplications,
+  getApplicationNote,
+  type Result,
+  saveApplication,
+  setApplicationStatus,
+} from "../service/applications.js";
 import {
   addCompany,
   getCompanyListings,
@@ -15,7 +21,7 @@ import {
 } from "../service/market.js";
 import type { ApplicationSummary } from "../vault/applications.js";
 import { MODES } from "../vault/market.js";
-import { STATUSES } from "../vault/schema.js";
+import { DIRECTIONS, REGIONS, STATUSES, VERDICTS } from "../vault/schema.js";
 import { TRIAGES } from "../vault/shortlist.js";
 import type { VaultStore } from "../vault/store.js";
 
@@ -240,8 +246,8 @@ export function createMcpServer(store: VaultStore): McpServer {
     {
       title: "Link a listing to its application",
       description:
-        "Write the slug of the application that a listing became, after /fit --listing creates the application. " +
-        "Give no application to remove the link.",
+        "Write the slug of the application that a listing became. save_application already does this for an " +
+        "application with a source listing. Give no application to remove the link.",
       inputSchema: {
         company,
         slug: z.string().describe("The slug of the listing."),
@@ -253,6 +259,53 @@ export function createMcpServer(store: VaultStore): McpServer {
       answer(await linkApplication(store, input.company, input.slug, input.application), ({ slug, application }) => ({
         listing: { slug, application: application?.slug ?? null },
       })),
+  );
+
+  server.registerTool(
+    "get_application",
+    {
+      title: "Get an application",
+      description:
+        "Get one application as /fit wrote it: its frontmatter and its note body, which is the posting text and " +
+        "the ## Fit analysis section. /fit reads it to analyze an application again. /resume reads the posting " +
+        "and the fit analysis from here.",
+      inputSchema: { slug: z.string().describe("The slug of the application, from find_applications.") },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ slug }) => answer(getApplicationNote(store, slug), (note) => ({ application: note })),
+  );
+
+  server.registerTool(
+    "save_application",
+    {
+      title: "Save an application",
+      description:
+        "Create an application, or replace all of the application with the same slug, with its fit analysis. " +
+        "/fit calls it one time, at the end, in place of a write of posting.md. An application that exists keeps " +
+        "its status; a new one starts as analyzed. With a sourceListing, the listing links to the application in " +
+        "the same step, so /fit --listing needs no link_application call.",
+      inputSchema: {
+        slug: z.string().describe("<company>-<title> in kebab-case, for example 'example-co-platform-engineer'."),
+        company: z.string(),
+        title: z.string(),
+        region: z.enum(REGIONS),
+        url: z.string().nullable().describe("The web address of the posting, or null."),
+        sourceListing: z
+          .string()
+          .nullable()
+          .describe("<company>/<listing-slug> when /fit --listing promotes a listing. Null for a pasted posting."),
+        captured: z.string().describe("The day that the application was created, YYYY-MM-DD."),
+        verdict: z.enum(VERDICTS).nullable(),
+        direction: z.enum(DIRECTIONS).nullable(),
+        analyzed: z.string().nullable().describe("The day of the fit analysis, YYYY-MM-DD."),
+        body: z
+          .string()
+          .describe("The posting text, verbatim, then the ## Fit analysis section. Markdown, with no frontmatter."),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async (input) =>
+      answer(await saveApplication(store, input), (application) => ({ application: brief(application) })),
   );
 
   return server;

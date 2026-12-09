@@ -2,6 +2,8 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadVault, type VaultIndex } from "../vault/load.js";
 import { VaultStore } from "../vault/store.js";
+import type { ApplicationRecord, FitTables } from "../vault/structured.js";
+import type { Database } from "./client.js";
 import { applications } from "./schema.js";
 import { PostgresStructuredStore } from "./structured.js";
 import { testDatabase } from "./test-database.js";
@@ -11,9 +13,11 @@ const fixtureVault = fileURLToPath(new URL("../../../../fixtures/vault", import.
 describe("PostgresStructuredStore", () => {
   let index: VaultIndex;
   let store: PostgresStructuredStore;
+  let db: Database;
   beforeAll(async () => {
     index = await loadVault(fixtureVault);
-    store = new PostgresStructuredStore(await testDatabase());
+    db = await testDatabase();
+    store = new PostgresStructuredStore(db);
   });
 
   it("reads back the structured data of the fixture vault as it saved it", async () => {
@@ -31,18 +35,19 @@ describe("PostgresStructuredStore", () => {
     expect(loaded.sweeps).toEqual(withSweeps);
   });
 
-  it("replaces all the rows on each save", async () => {
+  it("imports the applications one time, and then owns them", async () => {
     await store.save(index.structured);
     await store.save({ ...index.structured, applications: new Map(), fitTables: new Map() });
     const loaded = await store.load();
 
-    expect(loaded.applications.size).toBe(0);
-    expect(loaded.fitTables.size).toBe(0);
+    expect(loaded.applications).toEqual(index.structured.applications);
+    expect(loaded.fitTables.size).toBeGreaterThan(0);
     expect(loaded.indexRows).toEqual(index.structured.indexRows);
   });
 
-  it("keeps the old rows if a save fails", async () => {
-    await store.save(index.structured);
+  it("keeps the old rows if the import fails", async () => {
+    // A database from before the import has the rows of the applications with no note.
+    await db.delete(applications);
     const broken = new Map(index.structured.applications);
     const first = [...broken.values()][0];
     if (!first) throw new Error("the fixture vault has no application");
@@ -50,7 +55,89 @@ describe("PostgresStructuredStore", () => {
     broken.set("broken", { ...first, slug: "broken", fields: { ...first.fields, status: "lost" as never } });
 
     await expect(store.save({ ...index.structured, applications: broken })).rejects.toThrow();
+    expect((await store.load()).applications.size).toBe(0);
+    await store.save(index.structured);
     expect((await store.load()).applications).toEqual(index.structured.applications);
+  });
+});
+
+describe("a save of one application", () => {
+  let index: VaultIndex;
+  let store: PostgresStructuredStore;
+  beforeAll(async () => {
+    index = await loadVault(fixtureVault);
+    store = new PostgresStructuredStore(await testDatabase());
+    await store.save(index.structured);
+  });
+
+  const record = (slug: string, change: Partial<ApplicationRecord["fields"]> = {}): ApplicationRecord => ({
+    slug,
+    fields: {
+      company: "Example Co",
+      title: "Saved Engineer",
+      region: "sg",
+      status: "analyzed",
+      captured: "2026-12-09",
+      verdict: "stretch",
+      direction: "aligned",
+      url: null,
+      "source-listing": null,
+      analyzed: "2026-12-09",
+      ...change,
+    },
+    warnings: [],
+    detailWarnings: [],
+    body: "The posting.\n\n## Fit analysis\n\nThe analysis.\n",
+  });
+  const tables: FitTables = {
+    requirements: [
+      { requirement: "Go", kind: "must-have", kindNote: null, firmness: "firm", grade: "met", evidence: "x" },
+    ],
+    gaps: [{ kind: "must-have", requirement: "Go", grade: "partial", action: "learning", text: "Build one." }],
+  };
+
+  it("adds a new application with its note and its fit tables", async () => {
+    expect(await store.saveApplication(record("example-co-saved-engineer"), tables)).toBe(true);
+    const loaded = await store.load();
+
+    expect(loaded.applications.get("example-co-saved-engineer")).toEqual(record("example-co-saved-engineer"));
+    expect(loaded.fitTables.get("example-co-saved-engineer")).toEqual(tables);
+    expect(loaded.applications.size).toBe(index.structured.applications.size + 1);
+  });
+
+  it("replaces an application and keeps its status", async () => {
+    await store.saveApplication(record("example-co-again"), tables);
+    await store.setStatus("example-co-again", "applied");
+    await store.saveApplication(record("example-co-again", { verdict: "good-fit" }), null);
+    const loaded = await store.load();
+
+    expect(loaded.applications.get("example-co-again")?.fields).toMatchObject({
+      status: "applied",
+      verdict: "good-fit",
+    });
+    expect(loaded.fitTables.has("example-co-again")).toBe(false);
+  });
+
+  it("links the source listing to the application", async () => {
+    const [row] = index.structured.indexRows.filter((r) => r.application === null);
+    if (!row) throw new Error("the fixture vault has no listing with no application");
+    const source = `${row.company}/${row.slug}`;
+    expect(await store.saveApplication(record("example-co-promoted", { "source-listing": source }), tables)).toBe(true);
+    const loaded = await store.load();
+
+    expect(loaded.indexRows.find((r) => r.company === row.company && r.slug === row.slug)?.application).toBe(
+      "example-co-promoted",
+    );
+  });
+
+  it("saves nothing for a source listing that does not exist", async () => {
+    const saved = await store.saveApplication(
+      record("example-co-lost", { "source-listing": "example-co/no-such-listing" }),
+      tables,
+    );
+
+    expect(saved).toBe(false);
+    expect((await store.load()).applications.has("example-co-lost")).toBe(false);
   });
 });
 
@@ -62,9 +149,8 @@ describe("the status of an application", () => {
     store = new PostgresStructuredStore(await testDatabase());
   });
 
-  // Each test starts with no application in the database, so each file status is new.
+  // The first save imports the applications. A later save changes none of them.
   async function fresh() {
-    await store.save({ ...index.structured, applications: new Map(), fitTables: new Map() });
     await store.save(index.structured);
   }
 

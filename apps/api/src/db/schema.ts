@@ -19,7 +19,8 @@ import { MODES } from "../vault/market.js";
 import { DIRECTIONS, REGIONS, STATUSES, VERDICTS, type Warning } from "../vault/schema.js";
 import { LISTING_STATES, TRIAGES } from "../vault/shortlist.js";
 
-// The structured data of the vault. The prose stays in the notes. See ADR-0017.
+// The structured data of the vault. The prose of the experience stays in the notes. See ADR-0017.
+// The database owns each application, its posting text and its fit analysis included. See ADR-0034.
 // A value that breaks the vault's rules is null here, and its warning is in `warnings`.
 
 export const region = pgEnum("region", REGIONS);
@@ -33,7 +34,7 @@ export const triage = pgEnum("triage", TRIAGES);
 export const listingState = pgEnum("listing_state", LISTING_STATES);
 export const mode = pgEnum("mode", MODES);
 
-/** The frontmatter of each `applications/<slug>/posting.md`. */
+/** Each application: the frontmatter and the body of its `posting.md`. See ADR-0034. */
 export const applications = pgTable("applications", {
   slug: text().primaryKey(),
   company: text(),
@@ -46,6 +47,11 @@ export const applications = pgTable("applications", {
   verdict: verdict(),
   direction: direction(),
   analyzed: date({ mode: "string" }),
+  /**
+   * The note below the frontmatter: the posting text and the `## Fit analysis` section, as
+   * markdown. Null only before the one import of the applications.
+   */
+  body: text(),
   /** The warnings of the keys that each view of the application reads. */
   warnings: jsonb().$type<Warning[]>().notNull().default([]),
   /** The warnings of the keys that only the page of the application reads. */
@@ -171,7 +177,7 @@ export const jobs = pgTable(
   "jobs",
   {
     id: uuid().primaryKey().defaultRandom(),
-    /** `scan`, the only kind so far. */
+    /** `scan` or `fit`. */
     kind: text().notNull(),
     state: jobState().notNull().default("waiting"),
     createdAt: time().notNull().defaultNow(),
@@ -192,8 +198,12 @@ export const jobSteps = pgTable(
       .notNull()
       .references(() => jobs.id, { onDelete: "cascade" }),
     position: integer().notNull(),
-    /** The folder of the company that the step scans. */
+    /** The folder of the company that the step scans, or of the listing that it analyzes. */
     company: text().notNull(),
+    /** The slug of the listing that a fit analysis promotes. Null for a scan. */
+    listing: text(),
+    /** The slug of the application that a fit analysis made. */
+    application: text(),
     state: jobState().notNull().default("waiting"),
     startedAt: time(),
     finishedAt: time(),
