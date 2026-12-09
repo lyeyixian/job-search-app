@@ -23,15 +23,16 @@ my Mac.
 ### 2. Promote a listing with any triage
 
 - **Given** a listing has the triage `shortlist`, `maybe` or `reject`
+- **And** its state is `open` or `unknown`
 - **When** I open its page
 - **Then** I see `Create application`
 
-### 3. Promote a closed listing
+### 3. A closed listing cannot be promoted
 
-- **Given** a listing has the state `closed` or `unknown`
+- **Given** a listing has the state `closed`
+- **And** I did not promote it
 - **When** I open its page
-- **Then** I see `Create application`
-- **And** I see the text `This listing is not open on the job board.` next to it
+- **Then** I do not see `Create application`
 
 ### 4. Watch a fit analysis as it runs
 
@@ -93,8 +94,9 @@ my Mac.
 - A fit analysis of one listing takes 2 to 4 minutes and costs less than $1. I did not measure
   this yet.
 - All the labels and texts on this page are my proposals: `Create application`, `Waiting`,
-  `Analyzing`, `Done`, `Stopped at a limit`, `Failed` and
-  `This listing is not open on the job board.`
+  `Analyzing`, `Done`, `Stopped at a limit` and `Failed`.
+- A listing with the state `unknown` can still be promoted, because the job board can still have
+  it. This is my proposal.
 - The limits of 40 turns and $2 are my proposal.
 
 ## Decisions
@@ -103,3 +105,5 @@ my Mac.
   on your Mac on 9 December 2026.
 - **The triage does not limit the action.** You want to apply to a rejected listing as practice,
   and to a listing with the triage `maybe`. You asked for this on 9 December 2026.
+- **A closed listing cannot be promoted.** Its posting is not on the job board anymore, so you
+  cannot apply to it. You chose this on 9 December 2026.
