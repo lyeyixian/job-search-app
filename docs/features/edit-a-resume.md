@@ -82,11 +82,11 @@ new resume in the app,
 - **Then** the text and the resume are two tabs, `Text` and `Resume`, and one tab shows at a time
 - **And** after `Save and update`, the page shows the `Resume` tab
 
-### 10. A new run of the resume skill keeps my edit
+### 10. A new run of the resume skill replaces my edit
 
 - **Given** I saved an edit of a resume in the app
 - **When** the resume skill runs again for the same application
-- **Then** the skill tells me that I edited the resume, and asks me before it replaces it
+- **Then** the resume tab shows the resume that the skill made, without my edit
 
 ### 11. Claude Code reads the resume text
 
@@ -116,10 +116,6 @@ new resume in the app,
   `Updating the resume`, `The resume is 2 pages. It must fit on 1 page.`,
   `no achievement with this name`, `Leave and lose your change?`, `Leave`, `Stay`, `Text` and
   `Resume`.
-- The app makes a new resume only from an existing one. To make the first resume of an
-  application, you run the resume skill. This is my proposal.
-- The app keeps only the current resume, as the application page does today. This is my
-  proposal.
 
 ## Decisions
 
@@ -127,3 +123,10 @@ new resume in the app,
   an agent can fine-tune a resume with the same checks as the editor.
 - **You edit the resume text in the app.** You asked for this on 9 December 2026. It replaces the
   decision of 14 November 2026 that you edit the text outside the app.
+- **You edit only a resume that exists.** The resume skill makes the first resume of an
+  application. You chose this on 9 December 2026.
+- **The text and the resume are two tabs on a phone.** You chose this on 9 December 2026.
+- **A new run of the resume skill does not ask before it replaces your edit.** You chose this on
+  9 December 2026.
+- **The app keeps only the current resume.** You do not need to undo a save. You said this on
+  9 December 2026.
