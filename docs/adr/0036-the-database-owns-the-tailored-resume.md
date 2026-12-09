@@ -4,8 +4,8 @@
 
 ## Context
 
-The owner wants to edit the text of a tailored resume in the app and make the PDF again. A
-coding agent must be able to do the same edit through the MCP tools of the app. Today `/resume`
+The owner wants Claude Code to edit the text of a tailored resume and make the PDF again, through
+the MCP tools of the app. The app has no editor. The owner chose this on 2026-12-09. Today `/resume`
 writes `applications/<slug>/resume.yaml` and `resume.pdf` to the vault, and the API serves the
 committed PDF ([ADR-0007](0007-serve-the-committed-resume-pdf.md)). The API has a read-only
 vault clone ([ADR-0003](0003-read-only-deploy-key.md)). The owner is removing the worker, so
@@ -18,12 +18,12 @@ check; each save opens a pull request on the vault.
 
 ## Decision
 
-The database owns the `resume.yaml` and the `resume.pdf` of each application. A save from the
-app or from the MCP tool goes through the service layer
+The database owns the `resume.yaml` and the `resume.pdf` of each application. The MCP tool
+`save_resume` goes through the service layer
 ([ADR-0026](0026-one-service-layer-and-task-shaped-mcp-tools.md)). The service writes the YAML to
 a temporary folder and runs `render.py` from the vault clone of the API. If the script succeeds,
 the service saves the YAML and the PDF together. If it fails, the service saves nothing and
-returns the output of the script.
+returns each problem that the script found.
 
 One last import copies each `resume.yaml` and `resume.pdf` of the vault into the database. After
 it, the load stops reading them, and `/resume` saves through the same MCP tool. The owner chose

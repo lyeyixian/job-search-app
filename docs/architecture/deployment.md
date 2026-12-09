@@ -156,5 +156,11 @@ imports the market scan one time. See [ADR-0028](../adr/0028-the-database-owns-t
 The first load after the migration `0003_application_owned` imports the applications one time,
 with their posting text and their fit analysis. After it, the `posting.md` files of the vault do
 not count. See [ADR-0034](../adr/0034-the-database-owns-the-application.md). Deploy this before
-the vault's `/fit` and `/resume` call `save_application` and `get_application`. The API container
+the vault's `/fit` and `/resume` call `save_application` and `get_application`. The first load
+after the migration `0004_tailored_resume` imports each `resume.yaml` and `resume.pdf` of the vault
+one time. After it, those files do not count. See
+[ADR-0036](../adr/0036-the-database-owns-the-tailored-resume.md). The API makes a resume PDF with
+`uv run tools/resume/render.py` in the vault clone. The first render installs the packages of the
+script into the volume `uv-cache`, so it needs PyPI and takes longer. `RESUME_RENDER` sets a
+different command. The API container
 runs as the user with the id 1000. That user must own the vault clone and the deploy key folder.

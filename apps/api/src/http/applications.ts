@@ -1,6 +1,6 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { setApplicationStatus } from "../service/applications.js";
-import { getApplication, listApplications, readResume } from "../vault/applications.js";
+import { getApplication, listApplications } from "../vault/applications.js";
 import { BRIDGING_ACTIONS, GRADES, REQUIREMENT_KINDS } from "../vault/fit.js";
 import { noteLinks, notePath } from "../vault/links.js";
 import { DIRECTIONS, REGIONS, STATUSES, VERDICTS } from "../vault/schema.js";
@@ -297,14 +297,14 @@ export function applicationRoutes(store: VaultStore) {
         return problem(c, "index_not_ready", "The API has no vault index yet.");
       }
       const { slug } = c.req.valid("param");
-      if (!index.notes.has(`applications/${slug}/posting.md`)) {
+      if (!index.structured.applications.has(slug)) {
         return problem(c, "note_not_found", `No application has the slug ${slug}.`);
       }
-      const pdf = await readResume(store.vaultPath, index, slug);
-      if (!pdf) {
+      const resume = await store.getResume(slug);
+      if (!resume) {
         return problem(c, "resume_not_found", `The application ${slug} has no resume.`);
       }
-      return c.body(new Uint8Array(pdf), 200, {
+      return c.body(new Uint8Array(resume.pdf), 200, {
         "Content-Type": "application/pdf",
         "Content-Disposition": `inline; filename="${slug}-resume.pdf"`,
       });

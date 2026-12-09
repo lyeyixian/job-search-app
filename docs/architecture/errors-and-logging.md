@@ -22,6 +22,7 @@ How a failure looks to the API, to the person, in the logs and in a trace. See
 | `Create application` for a closed listing | `409` problem, code `listing_closed` | "This listing is closed." The page shows no button for it. |
 | `Create application` for a listing that has an application | `409` problem, code `already_promoted` | "This listing already has an application." The page shows no button for it. |
 | `save_application` with a field that breaks the schema, or a slug that is not kebab-case | A tool error with the code `invalid_request` and the fields | The agent fixes the field and saves again |
+| `save_resume` with a resume that the render script of the vault refuses | A tool error with the code `resume_rejected` and one problem on each line, such as `Experience 1, bullet 2: no achievement with this name: <ref>` | Claude Code fixes the resume and saves again. The app keeps the resume from before. |
 | A job id that no job has | `404` problem, code `job_not_found` | Nothing. Only the event stream and the job route send it. |
 | A scan or a fit analysis stops at a limit | `200`, the job with the state `stopped` and the limit of its step | `Stopped at a limit` and the limit |
 | A scan or a fit analysis fails, for example on a job board that does not answer | `200`, the job with the state `failed` and the error of its step | `Failed` and the error in one sentence |

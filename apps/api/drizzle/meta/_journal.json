@@ -29,6 +29,13 @@
       "when": 1796827558834,
       "tag": "0003_application_owned",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796831915323,
+      "tag": "0004_tailored_resume",
+      "breakpoints": true
     }
   ]
 }

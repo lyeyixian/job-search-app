@@ -40,6 +40,8 @@ services:
     volumes:
       - ${VAULT_DIR:-./fixtures/vault}:/vault
       - ${DEPLOY_KEY_DIR:-./deploy-key}:/deploy-key:ro
+      # The packages of the resume render script, so that only the first render installs them.
+      - uv-cache:/uv-cache
     healthcheck:
       test:
         [
@@ -100,3 +102,4 @@ secrets:
 
 volumes:
   db-data:
+  uv-cache:

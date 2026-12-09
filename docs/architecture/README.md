@@ -109,7 +109,7 @@ flowchart TB
 | Web | Next.js, TypeScript | Renders each page on the server from API data. Forwards `/api/*` from the browser to the API. Holds no data. |
 | API | Hono on Node, TypeScript | The REST API and the MCP server. Owns the vault clone and the vault index. Adds a scan job, and streams the changes of a job to the browser. Serves the OpenAPI document and the docs page. |
 | Vault index | A TypeScript object in the API's memory | Holds every parsed note, its links, its backlinks and its warnings, and the structured data as the database last returned it |
-| Database | PostgreSQL with pgvector | Owns each application: its frontmatter, its status, its posting text and its fit analysis ([ADR-0034](../adr/0034-the-database-owns-the-application.md)). Owns all of the market scan: the watchlist, the listing records, the company indexes and the sweep log. Holds the jobs of the worker and their steps. |
+| Database | PostgreSQL with pgvector | Owns each application: its frontmatter, its status, its posting text and its fit analysis ([ADR-0034](../adr/0034-the-database-owns-the-application.md)). Owns the tailored resume of each application: its YAML and its PDF ([ADR-0036](../adr/0036-the-database-owns-the-tailored-resume.md)). Owns all of the market scan: the watchlist, the listing records, the company indexes and the sweep log. Holds the jobs of the worker and their steps. |
 | Worker | Claude Agent SDK on Node, TypeScript | Takes a job from the database, runs `/scan` for each company of a scan or `/fit --listing` for a fit analysis, and saves each step. Saves the listings and the applications through the MCP tools of the API. Reads the vault clone of the API and does not write it ([ADR-0033](../adr/0033-the-worker-reads-the-vault-clone-of-the-api.md)). |
 | Anthropic API | Anthropic | Runs the model for the worker. Only the worker has the key. |
 | Claude Code | Claude Code on the owner's Mac | Finds applications and sets a status, and runs `/scan`, `/fit` and `/resume`, through the MCP tools |
@@ -143,6 +143,10 @@ Each step gets its own design and its own decision records before work starts.
      ([ADR-0034](../adr/0034-the-database-owns-the-application.md)). `/fit` saves through the
      MCP tool `save_application`, and `Create application` on the page of a listing runs
      `/fit --listing` in the worker, with limits of 100 turns and $3.
+   - Done: the database owns each tailored resume
+     ([ADR-0036](../adr/0036-the-database-owns-the-tailored-resume.md)). Claude Code reads and
+     edits a resume through the MCP tools `get_resume` and `save_resume`. The API makes the PDF
+     with the render script of the vault.
 3. Run a scan of one company from the app, in the worker
    ([ADR-0019](../adr/0019-a-worker-runs-the-vault-skills-on-request.md)).
    - Done: the database owns the market scan and the watchlist

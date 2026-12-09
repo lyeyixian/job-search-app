@@ -1,5 +1,6 @@
 import {
   boolean,
+  customType,
   date,
   doublePrecision,
   index,
@@ -56,6 +57,24 @@ export const applications = pgTable("applications", {
   warnings: jsonb().$type<Warning[]>().notNull().default([]),
   /** The warnings of the keys that only the page of the application reads. */
   detailWarnings: jsonb().$type<Warning[]>().notNull().default([]),
+});
+
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType: () => "bytea",
+});
+
+/**
+ * The tailored resume of each application: the `resume.yaml` and the PDF that the render script of
+ * the vault made from it. A save writes both, or neither. See ADR-0036.
+ *
+ * No foreign key: `/fit` replaces the row of an application when it runs again, and a cascade would
+ * then delete the resume.
+ */
+export const resumes = pgTable("resumes", {
+  applicationSlug: text().primaryKey(),
+  yaml: text().notNull(),
+  pdf: bytea().notNull(),
+  savedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
 /** Each row of the requirements table of each fit analysis. */
