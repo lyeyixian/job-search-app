@@ -17,10 +17,7 @@ Where each part of the code lives, and which folder may import which. See
 │       │   ├── mcp/         the MCP server and its tools
 │       │   ├── service/     the changes and searches that http and mcp share
 │       │   ├── vault/       index store, sync, parser, schema check, link resolver, queries
-│       │   ├── jobs/        the types of a job, and the fan-out of its changes
-│       │   ├── worker/      the job runner and the scan agent of the worker
-│       │   ├── worker.ts    the entry point of the worker
-│       │   └── db/          Drizzle schema, Postgres structured store, job queue, test database
+│       │   └── db/          Drizzle schema, Postgres structured store, test database
 │       └── drizzle/         SQL migrations that drizzle-kit writes
 ├── fixtures/
 │   └── vault/               made-up notes for tests and local runs
@@ -29,7 +26,7 @@ Where each part of the code lives, and which folder may import which. See
 │   ├── api/openapi.json     generated, never edited by hand
 │   ├── architecture/        this folder
 │   └── features/            the feature spec
-├── compose.yaml             the services, the worker and Postgres, for the server and for local runs
+├── compose.yaml             Web, the API and Postgres, for the server and for local runs
 └── compose.dev.yaml         Postgres for pnpm dev and the browser tests
 ```
 

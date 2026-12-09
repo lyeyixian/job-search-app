@@ -1,6 +1,6 @@
 name: Release
 
-# Builds the three images after a merge to main and pushes them to the GitHub Container Registry.
+# Builds both images after a merge to main and pushes them to the GitHub Container Registry.
 on:
   push:
     branches: [main]
@@ -17,7 +17,6 @@ jobs:
       matrix:
         include:
           - { app: api, file: api, target: api }
-          - { app: worker, file: api, target: worker }
           - { app: web, file: web, target: "" }
     steps:
       - uses: actions/checkout@v7

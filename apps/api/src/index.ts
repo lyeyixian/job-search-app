@@ -1,10 +1,8 @@
 import { serve } from "@hono/node-server";
 import { config } from "./config.js";
 import { connect, migrateDatabase } from "./db/client.js";
-import { JOB_CHANNEL, PostgresJobQueue } from "./db/jobs.js";
 import { PostgresStructuredStore } from "./db/structured.js";
 import { createApp } from "./http/app.js";
-import { JobEvents } from "./jobs/events.js";
 import { logger } from "./logger.js";
 import { startTelemetry } from "./telemetry.js";
 import { VaultStore } from "./vault/store.js";
@@ -18,8 +16,7 @@ if (!config.databaseUrl) {
 const telemetry = startTelemetry();
 const database = connect(config.databaseUrl);
 const store = new VaultStore(config.vaultPath, new PostgresStructuredStore(database.db));
-const events = new JobEvents();
-const app = createApp(store, { queue: new PostgresJobQueue(database.db), events });
+const app = createApp(store);
 
 const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
   logger.info({ port, tracesExported: Boolean(config.otlpEndpoint) }, "API listening");
@@ -29,8 +26,6 @@ const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
 // At start the API brings the database up to date, then pulls the vault clone. If the pull fails,
 // the API shows the clone as it is.
 migrateDatabase(database.db)
-  // One connection listens for the changes of each job. See ADR-0030.
-  .then(() => database.listen(JOB_CHANNEL, (id) => events.changed(id)))
   .then(() => store.refresh())
   .catch((error: Error) => {
     if (!(error instanceof VaultPullError)) throw error;

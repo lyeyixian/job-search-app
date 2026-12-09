@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getLatestFit, getListing } from "@/api/client";
+import { getListing } from "@/api/client";
 import { ApiProblem } from "@/components/api-problem";
 import { Backlinks } from "@/components/backlinks";
 import { regionLabel, STATUS_LABEL } from "@/components/board/labels";
 import { Fact } from "@/components/companies/fact";
-import { FitPanel } from "@/components/companies/fit-panel";
 import { StateLabel, TriageBadge } from "@/components/companies/listing-labels";
+import { CopyCommand } from "@/components/copy-command";
 import { Markdown } from "@/components/markdown";
 import { MissingLink } from "@/components/note-link";
 import { NoteWarnings } from "@/components/note-warnings";
@@ -26,7 +26,7 @@ export default function ListingPage({ params }: PageProps<"/companies/[company]/
 
 async function ListingData({ params }: Pick<PageProps<"/companies/[company]/listings/[slug]">, "params">) {
   const { company, slug } = await params;
-  const [result, fit] = await Promise.all([getListing(company, slug), getLatestFit(company, slug)]);
+  const result = await getListing(company, slug);
   if (!result.ok) {
     if (result.code === "note_not_found") notFound();
     return <ApiProblem code={result.code} traceId={result.traceId} />;
@@ -78,13 +78,13 @@ async function ListingData({ params }: Pick<PageProps<"/companies/[company]/list
         </Fact>
       </dl>
 
-      <FitPanel
-        company={company}
-        slug={slug}
-        closed={state === "closed"}
-        application={application}
-        latest={fit.ok ? fit.data : null}
-      />
+      {application || state === "closed" ? null : (
+        <CopyCommand
+          label="Run this in Claude Code on your Mac to make an application"
+          command={`/fit --listing ${company}/${slug}`}
+          testId="promote-command"
+        />
+      )}
 
       <p className="text-sm" data-testid="listing-reason">
         <span className="text-muted-foreground">Reason for the triage: </span>

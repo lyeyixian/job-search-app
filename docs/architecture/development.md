@@ -18,24 +18,15 @@ Web listens on port 3000 and the API on port 3001. The API docs page is at
 
 The app shows the made-up vault in `fixtures/vault/`.
 
-`pnpm dev` does not start the worker. To run a scan from the app, run
-`pnpm dev:worker` in a second terminal. It runs a stand-in for the agent
-that calls the MCP tools with no model and no key, so a scan costs nothing. The recipe of the
-company picks the result: `e2e:limit` stops at the turn limit, `e2e:fail` fails, and `e2e:slow`
-runs for 8 seconds.
-
-To run the real agent, add these lines to `apps/api/.env.local`. Use absolute paths, because the
-file does not expand `~`. Each scan then costs money, up to $3 for each company.
+To run a scan or a fit analysis against the local app, add the MCP tools of the local API to
+Claude Code, and run `/scan` or `/fit` in the vault folder:
 
 ```sh
-VAULT_PATH=/absolute/path/to/vault
-WORKER_AGENT=sdk
-ANTHROPIC_API_KEY_FILE=/absolute/path/to/anthropic-api-key
+claude mcp add --transport http job-search-local http://localhost:3000/api/mcp
 ```
 
-The worker reads `.env.local` only when it starts. After a change to the file, stop
-`pnpm dev:worker` and start it again. The `worker ready` line of its log shows the agent:
-`"agent":"sdk"` or `"agent":"fixture"`.
+The app has no worker. Claude Code on your Mac runs the agent work
+([ADR-0035](../adr/0035-agent-work-runs-in-claude-code-on-the-mac.md)).
 
 ## Use your real vault
 
@@ -62,7 +53,6 @@ as it is. To stop the pull, point `VAULT_PATH` at a folder with no git remote.
 | Command | Result |
 |---|---|
 | `pnpm dev` | Starts Postgres, then the API and Web with hot reload |
-| `pnpm dev:worker` | Starts the worker with the stand-in agent and hot reload |
 | `pnpm test` | Runs the unit tests and the API tests. Testcontainers starts Postgres in Docker. |
 | `pnpm --filter @job-search/api db:generate` | Writes a SQL migration in `apps/api/drizzle/` for a change to `src/db/schema.ts` |
 | `docker compose -f compose.dev.yaml down -v` | Stops the development Postgres and deletes its data |
@@ -71,11 +61,11 @@ as it is. To stop the pull, point `VAULT_PATH` at a folder with no git remote.
 | `pnpm lint` | Runs Biome and the type check |
 | `pnpm format` | Lets Biome fix the format and the import order |
 | `pnpm docs:check` | Checks the links between docs and parses each Mermaid diagram |
-| `docker compose up --build` | Builds and runs the three images as the server runs them. The worker needs a key in `./anthropic-api-key`. |
+| `docker compose up --build` | Builds and runs the two images and Postgres as the server runs them |
 
 ## Browser tests
 
-`pnpm e2e` starts both services and the worker with the stand-in agent if they do not run.
+`pnpm e2e` starts both services if they do not run.
 Before the first run, install the browser
 with `pnpm --filter @job-search/web exec playwright install chromium`.
 

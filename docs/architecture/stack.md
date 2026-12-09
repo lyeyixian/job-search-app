@@ -32,20 +32,7 @@ version, with TypeScript 7, Node 26 and pnpm 12.
 | Logging | pino | One JSON line per request, with the trace id | [ADR-0012](../adr/0012-problem-details-and-json-logs.md) |
 | Vault sync | git command line | `git pull` in the vault clone | [ADR-0003](../adr/0003-read-only-deploy-key.md) |
 | Database driver | postgres (Postgres.js) | The connection pool to Postgres | [ADR-0024](../adr/0024-drizzle-for-queries-and-migrations.md) |
-| Server-sent events | `streamSSE` of Hono | Streams each change of a job to the browser | [ADR-0030](../adr/0030-server-sent-events-for-a-running-job.md) |
 | Queries and migrations | Drizzle ORM, drizzle-kit | The schema in TypeScript, typed queries, and the SQL migrations in `apps/api/drizzle/` | [ADR-0024](../adr/0024-drizzle-for-queries-and-migrations.md) |
-
-## Worker
-
-The worker is a second entry point of the API package, `src/worker.ts`, and uses the same database
-driver, queries and logging.
-
-| Layer | Choice | Job | Status |
-|---|---|---|---|
-| Agent | `@anthropic-ai/claude-agent-sdk` 0.3.337, with its Claude Code binary | Runs `/scan` for one company or `/fit --listing` for one listing, with the vault skills and the MCP tools of the API | [ADR-0019](../adr/0019-a-worker-runs-the-vault-skills-on-request.md) |
-| Model | `claude-opus-5-5`, set by `WORKER_MODEL` | The model of a scan. The owner chose it on 8 Dec 2026. | Agreed |
-| Sign-in | Anthropic API key in a Compose secret | The key of the Agent SDK | [ADR-0020](../adr/0020-the-worker-uses-an-anthropic-api-key.md) |
-| Wake-up | Postgres `LISTEN` and `NOTIFY` on the channel `jobs` | Wakes the worker for a new job, and the API for a change of a job | [ADR-0030](../adr/0030-server-sent-events-for-a-running-job.md) |
 
 ## Both services
 
@@ -62,7 +49,7 @@ driver, queries and logging.
 | Checks | GitHub Actions | Six required jobs on each pull request, see [checks](checks.md) | Agreed |
 | Database | PostgreSQL 18 with pgvector, image `pgvector/pgvector:pg18` | The structured data of the vault | [ADR-0018](../adr/0018-postgres-with-pgvector-on-the-home-server.md) |
 | Container | Docker, Docker Compose | Runs the services on the server, and Postgres for development | [ADR-0004](../adr/0004-docker-container.md) |
-| Build | GitHub Actions | Builds and pushes the three images | [ADR-0005](../adr/0005-github-builds-the-image.md) |
+| Build | GitHub Actions | Builds and pushes the two images | [ADR-0005](../adr/0005-github-builds-the-image.md) |
 | Registry | GitHub Container Registry | Holds the public images | [ADR-0005](../adr/0005-github-builds-the-image.md) |
 | Network | Tailscale, `tailscale serve` | Private HTTPS access | [ADR-0004](../adr/0004-docker-container.md) |
 

@@ -10,7 +10,6 @@ import { healthRoutes } from "./health.js";
 import { planRoutes } from "./plan.js";
 import { type AppEnv, problem } from "./problem.js";
 import { requestTrace } from "./request-trace.js";
-import { type Scans, scanRoutes } from "./scans.js";
 import { shortlistRoutes } from "./shortlist.js";
 
 export const openApiInfo = {
@@ -22,7 +21,7 @@ export const openApiInfo = {
   },
 };
 
-export function createApp(store: VaultStore, scans: Scans | null = null) {
+export function createApp(store: VaultStore) {
   const app = new OpenAPIHono<AppEnv>().basePath("/api");
 
   app.use(requestTrace);
@@ -33,7 +32,6 @@ export function createApp(store: VaultStore, scans: Scans | null = null) {
   app.route("/", shortlistRoutes(store));
   app.route("/", companyRoutes(store));
   app.route("/", planRoutes(store));
-  app.route("/", scanRoutes(store, scans));
   // The MCP server for Claude Code. It is not part of the OpenAPI document. See ADR-0026.
   app.all("/mcp", (c) => handleMcpRequest(store, c.req.raw));
 

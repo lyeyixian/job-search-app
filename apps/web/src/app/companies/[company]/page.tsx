@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { type Company, getCompany, getLatestScan } from "@/api/client";
+import { type Company, getCompany } from "@/api/client";
 import { ApiProblem } from "@/components/api-problem";
 import { MODE_LABEL } from "@/components/board/labels";
 import { CompanyListings } from "@/components/companies/company-listings";
 import { Fact } from "@/components/companies/fact";
-import { ScanPanel } from "@/components/companies/scan-panel";
 import { EditWatchlist } from "@/components/companies/watchlist-form";
+import { CopyCommand } from "@/components/copy-command";
 import { Markdown } from "@/components/markdown";
 import { day } from "@/lib/day";
 
@@ -99,7 +99,7 @@ function Sweeps({ sweeps }: { sweeps: string[] }) {
 async function CompanyData({ params, searchParams }: PageProps<"/companies/[company]">) {
   const { company: slug } = await params;
   const { rejected } = await searchParams;
-  const [result, scan] = await Promise.all([getCompany(slug), getLatestScan(slug)]);
+  const result = await getCompany(slug);
   if (!result.ok) {
     if (result.code === "note_not_found") notFound();
     return <ApiProblem code={result.code} traceId={result.traceId} />;
@@ -110,10 +110,10 @@ async function CompanyData({ params, searchParams }: PageProps<"/companies/[comp
     <>
       <h1 className="font-semibold text-2xl tracking-tight">{company.name}</h1>
       {company.watchlist ? (
-        <ScanPanel
-          company={company.slug}
-          needsBrowser={company.watchlist.needsBrowser}
-          latest={scan.ok ? scan.data : null}
+        <CopyCommand
+          label="Run this in Claude Code on your Mac to scan the job board"
+          command={`/scan ${company.slug}`}
+          testId="scan-command"
         />
       ) : null}
       {company.watchlist ? (
