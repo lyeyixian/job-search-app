@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getListing } from "@/api/client";
+import { getLatestFit, getListing } from "@/api/client";
 import { ApiProblem } from "@/components/api-problem";
 import { Backlinks } from "@/components/backlinks";
 import { regionLabel, STATUS_LABEL } from "@/components/board/labels";
 import { Fact } from "@/components/companies/fact";
+import { FitPanel } from "@/components/companies/fit-panel";
 import { StateLabel, TriageBadge } from "@/components/companies/listing-labels";
 import { Markdown } from "@/components/markdown";
 import { MissingLink } from "@/components/note-link";
 import { NoteWarnings } from "@/components/note-warnings";
 import { day } from "@/lib/day";
 
-// The feature is docs/features/company-listings.md.
+// The features are docs/features/company-listings.md and docs/features/promote-a-listing.md.
 export default function ListingPage({ params }: PageProps<"/companies/[company]/listings/[slug]">) {
   return (
     <main className="mx-auto flex w-full min-w-0 max-w-4xl flex-1 flex-col gap-4 p-4 sm:p-6">
@@ -25,7 +26,7 @@ export default function ListingPage({ params }: PageProps<"/companies/[company]/
 
 async function ListingData({ params }: Pick<PageProps<"/companies/[company]/listings/[slug]">, "params">) {
   const { company, slug } = await params;
-  const result = await getListing(company, slug);
+  const [result, fit] = await Promise.all([getListing(company, slug), getLatestFit(company, slug)]);
   if (!result.ok) {
     if (result.code === "note_not_found") notFound();
     return <ApiProblem code={result.code} traceId={result.traceId} />;
@@ -76,6 +77,14 @@ async function ListingData({ params }: Pick<PageProps<"/companies/[company]/list
           <StateLabel state={state} />
         </Fact>
       </dl>
+
+      <FitPanel
+        company={company}
+        slug={slug}
+        closed={state === "closed"}
+        application={application}
+        latest={fit.ok ? fit.data : null}
+      />
 
       <p className="text-sm" data-testid="listing-reason">
         <span className="text-muted-foreground">Reason for the triage: </span>

@@ -952,6 +952,33 @@ export const ShortlistListingApplicationStatus = {
 } as const;
 
 /**
+ * `null` if the application has no verdict.
+ * @nullable
+ */
+export type ShortlistListingApplicationVerdict = typeof ShortlistListingApplicationVerdict[keyof typeof ShortlistListingApplicationVerdict] | null;
+
+
+export const ShortlistListingApplicationVerdict = {
+  'strong-fit': 'strong-fit',
+  'good-fit': 'good-fit',
+  stretch: 'stretch',
+  skip: 'skip',
+} as const;
+
+/**
+ * `null` if the application has no direction.
+ * @nullable
+ */
+export type ShortlistListingApplicationDirection = typeof ShortlistListingApplicationDirection[keyof typeof ShortlistListingApplicationDirection] | null;
+
+
+export const ShortlistListingApplicationDirection = {
+  aligned: 'aligned',
+  caution: 'caution',
+  conflict: 'conflict',
+} as const;
+
+/**
  * The application that the listing was promoted to. `null` if it was not promoted.
  * @nullable
  */
@@ -964,6 +991,16 @@ export type ShortlistListingApplication = {
      * @nullable
      */
   status: ShortlistListingApplicationStatus;
+  /**
+     * `null` if the application has no verdict.
+     * @nullable
+     */
+  verdict: ShortlistListingApplicationVerdict;
+  /**
+     * `null` if the application has no direction.
+     * @nullable
+     */
+  direction: ShortlistListingApplicationDirection;
 } | null;
 
 export interface ShortlistListing {
@@ -1176,6 +1213,33 @@ export const ListingApplicationStatus = {
 } as const;
 
 /**
+ * `null` if the application has no verdict.
+ * @nullable
+ */
+export type ListingApplicationVerdict = typeof ListingApplicationVerdict[keyof typeof ListingApplicationVerdict] | null;
+
+
+export const ListingApplicationVerdict = {
+  'strong-fit': 'strong-fit',
+  'good-fit': 'good-fit',
+  stretch: 'stretch',
+  skip: 'skip',
+} as const;
+
+/**
+ * `null` if the application has no direction.
+ * @nullable
+ */
+export type ListingApplicationDirection = typeof ListingApplicationDirection[keyof typeof ListingApplicationDirection] | null;
+
+
+export const ListingApplicationDirection = {
+  aligned: 'aligned',
+  caution: 'caution',
+  conflict: 'conflict',
+} as const;
+
+/**
  * The application that the listing was promoted to. `null` if it was not promoted.
  * @nullable
  */
@@ -1188,6 +1252,16 @@ export type ListingApplication = {
      * @nullable
      */
   status: ListingApplicationStatus;
+  /**
+     * `null` if the application has no verdict.
+     * @nullable
+     */
+  verdict: ListingApplicationVerdict;
+  /**
+     * `null` if the application has no direction.
+     * @nullable
+     */
+  direction: ListingApplicationDirection;
 } | null;
 
 /**

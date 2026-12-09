@@ -56,7 +56,13 @@ describe("the company routes", () => {
       firstSeen: "2026-10-01",
       lastSeen: "2026-10-20",
       state: "open",
-      application: { slug: "example-co-backend-engineer", found: true, status: "applied" },
+      application: {
+        slug: "example-co-backend-engineer",
+        found: true,
+        status: "applied",
+        verdict: "good-fit",
+        direction: "aligned",
+      },
       warnings: [],
     });
   });
