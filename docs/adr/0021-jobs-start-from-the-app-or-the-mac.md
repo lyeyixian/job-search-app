@@ -24,4 +24,6 @@ tailnet. Cloud sessions do not reach the home server.
 - Cloud sessions can still change the app code and the vault prose. They cannot run `/fit`,
   `/resume` or `/scan`.
 - The Mac does not connect to Postgres. It starts a job through the API, like the app does.
+  [ADR-0035](0035-agent-work-runs-in-claude-code-on-the-mac.md) removes the jobs: the app starts no
+  agent work, and Claude Code on the Mac saves through the MCP tools.
 - Funnel lost because it puts part of an app with no sign-in on the internet.

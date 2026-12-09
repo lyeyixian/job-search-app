@@ -8,8 +8,8 @@ The owner wants Claude Code to edit the text of a tailored resume and make the P
 the MCP tools of the app. The app has no editor. The owner chose this on 2026-12-09. Today `/resume`
 writes `applications/<slug>/resume.yaml` and `resume.pdf` to the vault, and the API serves the
 committed PDF ([ADR-0007](0007-serve-the-committed-resume-pdf.md)). The API has a read-only
-vault clone ([ADR-0003](0003-read-only-deploy-key.md)). The owner is removing the worker, so
-all agent work runs from Claude Code on the Mac. The vault script `tools/resume/render.py` runs
+vault clone ([ADR-0003](0003-read-only-deploy-key.md)). All agent work runs in Claude Code on the
+Mac ([ADR-0035](0035-agent-work-runs-in-claude-code-on-the-mac.md)), so no worker can render. The vault script `tools/resume/render.py` runs
 the bullet check and the one-page cap, then compiles the template with Typst.
 
 Options: the database holds the YAML and the PDF, and the API runs the vault script; the

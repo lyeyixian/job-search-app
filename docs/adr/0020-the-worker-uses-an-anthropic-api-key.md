@@ -1,6 +1,6 @@
 # ADR-0020: The worker uses an Anthropic API key
 
-**Status:** Accepted (2026-12-05)
+**Status:** Superseded by [ADR-0035](0035-agent-work-runs-in-claude-code-on-the-mac.md) (2026-12-09)
 
 ## Context
 

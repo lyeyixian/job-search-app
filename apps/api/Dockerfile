@@ -1,5 +1,4 @@
 # Build from the repo root: docker build -f apps/api/Dockerfile .
-# The last stage is the API. `--target worker` builds the worker. See ADR-0019.
 FROM node:26-slim AS build
 # Keep this version the same as "packageManager" in package.json.
 RUN npm install --global pnpm@12.18.0
@@ -24,11 +23,6 @@ WORKDIR /app
 COPY --from=build /out/package.json ./
 COPY --from=build /out/node_modules ./node_modules
 COPY --from=build /repo/apps/api/dist ./dist
-
-# The worker runs `/scan` through the Agent SDK. The API runs the migrations, so the worker has none.
-FROM runtime AS worker
-USER node
-CMD ["node", "dist/worker.js"]
 
 FROM runtime AS api
 # The API makes a resume PDF with the render script of the vault, through uv. uv installs the
