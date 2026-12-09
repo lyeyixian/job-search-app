@@ -14,6 +14,8 @@ and triage.
 - [Application board](application-board.md). See all the applications, grouped by status.
 - [Application page](application-page.md). Read one application: the posting, the fit analysis and
   the tailored resume.
+- [Edit a resume](edit-a-resume.md). Change the text of a tailored resume and make the resume
+  again.
 - [Shortlist](shortlist.md). See the open listings that are worth an application, for all
   companies.
 - [Company listings](company-listings.md). See all the listings of one company, and read one
