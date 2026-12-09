@@ -139,8 +139,10 @@ Each step gets its own design and its own decision records before work starts.
      MCP server share one service layer
      ([ADR-0026](../adr/0026-one-service-layer-and-task-shaped-mcp-tools.md)). The database owns
      the status ([ADR-0027](../adr/0027-the-database-owns-the-status.md)).
-   - Later, with the worker: the database owns all the structured data, and the skills save
-     through tools such as `save_fit_analysis`.
+   - Next: the database owns each application that `/fit` creates, with its posting text and
+     its fit analysis ([ADR-0034](../adr/0034-the-database-owns-the-application.md)). `/fit`
+     saves through MCP tools, and `Create application` on the page of a listing runs `/fit` in
+     the worker.
 3. Run a scan of one company from the app, in the worker
    ([ADR-0019](../adr/0019-a-worker-runs-the-vault-skills-on-request.md)).
    - Done: the database owns the market scan and the watchlist
