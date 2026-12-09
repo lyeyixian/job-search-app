@@ -1,6 +1,6 @@
 # ADR-0007: Serve the committed resume PDF
 
-**Status:** Accepted (2026-11-14)
+**Status:** Superseded by [ADR-0036](0036-the-database-owns-the-tailored-resume.md) (2026-12-09). Accepted 2026-11-14.
 
 ## Context
 

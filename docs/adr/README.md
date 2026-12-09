@@ -11,7 +11,7 @@ file that replaces it.
 | [0004](0004-docker-container.md) | Run in a Docker container | Accepted |
 | [0005](0005-github-builds-the-image.md) | GitHub builds the image | Accepted |
 | [0006](0006-tailwind-with-shadcn-ui.md) | Tailwind CSS with shadcn/ui | Accepted |
-| [0007](0007-serve-the-committed-resume-pdf.md) | Serve the committed resume PDF | Accepted |
+| [0007](0007-serve-the-committed-resume-pdf.md) | Serve the committed resume PDF | Superseded by 0036 |
 | [0008](0008-rest-api-with-generated-openapi-docs.md) | A REST API with generated OpenAPI docs | Accepted |
 | [0009](0009-separate-api-service-with-hono.md) | A separate API service, built with Hono | Accepted |
 | [0010](0010-monorepo-with-openapi-contract.md) | One repo, two apps, and the OpenAPI document as the contract | Accepted |
@@ -39,3 +39,4 @@ file that replaces it.
 | [0032](0032-the-database-owns-the-watchlist.md) | The database owns the watchlist | Accepted |
 | [0033](0033-the-worker-reads-the-vault-clone-of-the-api.md) | The worker reads the vault clone of the API | Accepted |
 | [0034](0034-the-database-owns-the-application.md) | The database owns the application | Accepted |
+| [0036](0036-the-database-owns-the-tailored-resume.md) | The database owns the tailored resume | Accepted |
