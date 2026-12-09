@@ -18,11 +18,12 @@ and triage.
   companies.
 - [Company listings](company-listings.md). See all the listings of one company, and read one
   listing.
-- [Promote a listing](promote-a-listing.md). Make an application with a fit analysis from any
-  listing.
+- [Promote a listing](promote-a-listing.md). Get the command that makes an application with a fit
+  analysis from any listing.
 - [Watchlist](watchlist.md). Add a company to the watchlist, and edit what it says about a
   company.
-- [Company scan](company-scan.md). Scan the job board of one company, and watch the scan.
+- [Company scan](company-scan.md). Get the command that scans the job board of one company, and see
+  its result.
 - [Experience](experience.md). Read the profile, the role notes, the project notes, the stories
   and the skills inventory.
 - [Direction and targets](direction-and-targets.md). Read the direction and the targets.

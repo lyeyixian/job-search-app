@@ -37,7 +37,7 @@ A scan also saves what it learns about a job board, and you see that in the same
 - **Given** I am on the list of companies
 - **When** I select `Add a company`, write the name and the job board, and select `Save`
 - **Then** the listings page of the new company opens
-- **And** it shows the mode `Scan`, the job board, no listings and `Scan now`
+- **And** it shows the mode `Scan`, the job board, no listings and the scan command of the company
 
 ### 5. A company that is already on the watchlist
 
@@ -56,7 +56,7 @@ A scan also saves what it learns about a job board, and you see that in the same
 
 - The watchlist has about 120 companies today.
 - You cannot remove a company from the watchlist in the app. The mode `Don't scan` keeps a company
-  out of a scan of all companies. You can still scan it with `Scan now`.
+  out of a scan of all companies. You can still scan it with its own scan command.
 - The labels and texts are my proposals: `Edit watchlist`, `Save`, `Cancel`, `Add a company`,
   `Needs a browser`, `The job board must be a web address.` and `Name is already on the
   watchlist.`

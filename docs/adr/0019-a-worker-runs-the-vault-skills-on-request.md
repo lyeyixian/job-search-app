@@ -1,6 +1,6 @@
 # ADR-0019: A worker container runs the vault skills on request
 
-**Status:** Accepted (2026-12-05)
+**Status:** Superseded by [ADR-0035](0035-agent-work-runs-in-claude-code-on-the-mac.md) (2026-12-09)
 
 ## Context
 

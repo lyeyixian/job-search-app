@@ -21,8 +21,6 @@ import {
   getExperience as fetchExperience,
   getExperienceNote as fetchExperienceNote,
   getHealth as fetchHealth,
-  getLatestFit as fetchLatestFit,
-  getLatestScan as fetchLatestScan,
   getListing as fetchListing,
   getShortlist as fetchShortlist,
   getSkill as fetchSkill,
@@ -32,8 +30,6 @@ import {
   type GetApplicationsParams,
   type GetShortlistParams,
   type Health,
-  type Job,
-  type JobStep,
   type Listing,
   type NotePage,
   type Problem,
@@ -70,8 +66,6 @@ export type {
   GetApplicationsParams,
   GetShortlistParams,
   Health,
-  Job,
-  JobStep,
   Listing,
   NotePage,
   ProjectSummary,
@@ -157,20 +151,4 @@ export function getDirection(): Promise<ApiResult<Direction>> {
 
 export function getTargets(): Promise<ApiResult<Targets>> {
   return result(() => fetchTargets());
-}
-
-/** The newest fit analysis of one listing, or `null` if the listing has none. */
-export function getLatestFit(company: string, slug: string): Promise<ApiResult<Job | null>> {
-  return result(async () => {
-    const response = await fetchLatestFit(company, slug);
-    return response.status === 200 ? { status: 200, data: response.data.job } : response;
-  });
-}
-
-/** The newest scan of one company, or `null` if the company has none. */
-export function getLatestScan(company: string): Promise<ApiResult<Job | null>> {
-  return result(async () => {
-    const response = await fetchLatestScan(company);
-    return response.status === 200 ? { status: 200, data: response.data.job } : response;
-  });
 }

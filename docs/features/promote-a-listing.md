@@ -1,108 +1,68 @@
 # Promote a listing
 
-You promote a listing from its page. The app makes an application from the listing and writes
-its fit analysis. You can promote a listing with any triage, so you can also apply to a listing
-that the scan rejected, for example as practice. You watch the fit analysis on the page of the
-listing.
+You promote a listing to an application in Claude Code on your Mac. The page of the listing gives
+you the command to run. You can promote a listing with any triage, so you can also apply to a
+listing that the scan rejected, for example as practice.
 
 **As** the person who runs this job search,
-**I want** to make an application from any listing with one action in the app,
-**so that** I get a fit analysis for each listing that I want to apply to, without a session on
-my Mac.
+**I want** to get the command that promotes a listing from the page of the listing,
+**so that** I get an application with a fit analysis for each listing that I want to apply to.
 
 ## Acceptance criteria
 
-### 1. Start a fit analysis
+### 1. Copy the promote command
 
 - **Given** I am on the page of a listing that I did not promote
-- **And** no fit analysis of that listing is waiting or running
-- **When** I select `Create application`
-- **Then** I see the fit analysis with the label `Waiting` or `Analyzing`
-- **And** `Create application` is not available until the fit analysis ends
+- **And** its state is `open` or `unknown`
+- **When** I look at the page
+- **Then** I see the command `/fit --listing <company>/<listing>`, for example
+  `/fit --listing kestrel-pay/backend-engineer-1001`
+- **When** I select `Copy`
+- **Then** the command is on my clipboard, and the button shows `Copied`
 
 ### 2. Promote a listing with any triage
 
 - **Given** a listing has the triage `shortlist`, `maybe` or `reject`
 - **And** its state is `open` or `unknown`
 - **When** I open its page
-- **Then** I see `Create application`
+- **Then** I see the promote command
 
 ### 3. A closed listing cannot be promoted
 
 - **Given** a listing has the state `closed`
 - **And** I did not promote it
 - **When** I open its page
-- **Then** I do not see `Create application`
+- **Then** I do not see the promote command
 
-### 4. Watch a fit analysis as it runs
+### 4. Find the new application
 
-- **Given** a fit analysis of the listing is running
-- **When** I look at the page of the listing
-- **Then** I see the label `Analyzing` and the minutes since the fit analysis started
-- **And** I see the label change to the result the moment the fit analysis ends, with no reload
-  of the page
-
-### 5. See the result of a fit analysis
-
-- **Given** a fit analysis of the listing ended with the label `Done`
-- **When** I look at the page of the listing
-- **Then** I see the verdict and the direction of the new application
-- **And** I see the cost of the fit analysis in US dollars and its length in minutes
-- **And** I see the link to the application page in place of `Create application`, with no reload
-  of the page
-
-### 6. Find the new application
-
-- **Given** a fit analysis of a listing ended with the label `Done`
+- **Given** I ran the promote command of a listing in Claude Code on my Mac, and it ended
 - **When** I open the board
 - **Then** I see the new application as a card in the `analyzed` column
 - **And** its application page shows the posting and the full fit analysis
 
-### 7. Leave a fit analysis and come back
-
-- **Given** I started a fit analysis
-- **When** I leave the page and open it again before the fit analysis ends
-- **Then** I see the fit analysis with the label `Analyzing` and the minutes since it started
-- **When** I open the page after the fit analysis ended
-- **Then** I see the result of the fit analysis
-
-### 8. A fit analysis that stops at a limit
-
-- **Given** a fit analysis reached 100 turns or a cost of $3 before it ended
-- **When** I look at the page of the listing
-- **Then** I see the label `Stopped at a limit` and the limit that it reached
-- **And** no application for the listing is on the board
-- **And** `Create application` is available
-
-### 9. A fit analysis that fails
-
-- **Given** a fit analysis could not finish
-- **When** I look at the page of the listing
-- **Then** I see the label `Failed` and the reason in one sentence
-- **And** no application for the listing is on the board
-- **And** `Create application` is available
-
-### 10. A listing that I promoted already
+### 5. A listing that I promoted already
 
 - **Given** I promoted the listing to an application
 - **When** I open the page of the listing
-- **Then** I do not see `Create application`
+- **Then** I do not see the promote command
 - **And** I see the link to the application page
 
 ## Assumptions
 
-- A fit analysis of one listing takes about 3 minutes and costs about $1.40 to $1.60. Two runs
-  on 9 December 2026 took 11 and 48 turns.
-- All the labels and texts on this page are my proposals: `Create application`, `Waiting`,
-  `Analyzing`, `Done`, `Stopped at a limit` and `Failed`.
+- A fit analysis of one listing takes about 3 minutes. Two runs on 9 December 2026 took 11 and
+  48 turns.
+- The labels `Copy` and `Copied` are my proposals.
 - A listing with the state `unknown` can still be promoted, because the job board can still have
   it. This is my proposal.
-- The limits of 100 turns and $3 are my proposal. The cost is the real limit, because the number of turns varies a lot from one run to the next.
 
 ## Decisions
 
-- **The action is on the page of the listing.** You chose a button in the app over the command
-  on your Mac on 9 December 2026.
+- **The fit analysis runs in Claude Code on your Mac.** It uses your subscription. You rejected a
+  fit analysis in the app with an API key, which cost about $1.50 for each listing. You chose this
+  on 9 December 2026.
+- **The command is on the page of the listing.** You asked for the action on that page on 9
+  December 2026.
 - **The triage does not limit the action.** You want to apply to a rejected listing as practice,
   and to a listing with the triage `maybe`. You asked for this on 9 December 2026.
 - **A closed listing cannot be promoted.** Its posting is not on the job board anymore, so you

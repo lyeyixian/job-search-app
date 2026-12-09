@@ -3,9 +3,8 @@
 .env.*
 !.env.example
 
-# The deploy key of the vault and the API key of the worker, if Compose runs in this folder
+# The deploy key of the vault, if Compose runs in this folder
 /deploy-key/
-/anthropic-api-key
 
 # Local copies of the private vault
 /experience-vault/

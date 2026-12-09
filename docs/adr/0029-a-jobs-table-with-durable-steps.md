@@ -1,6 +1,6 @@
 # ADR-0029: A jobs table with durable steps
 
-**Status:** Accepted (2026-12-08)
+**Status:** Superseded by [ADR-0035](0035-agent-work-runs-in-claude-code-on-the-mac.md) (2026-12-09)
 
 ## Context
 

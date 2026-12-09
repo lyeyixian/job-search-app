@@ -1,6 +1,6 @@
 # ADR-0033: The worker reads the vault clone of the API
 
-**Status:** Accepted (2026-12-08)
+**Status:** Superseded by [ADR-0035](0035-agent-work-runs-in-claude-code-on-the-mac.md) (2026-12-09)
 
 ## Context
 
