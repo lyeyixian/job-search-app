@@ -2,12 +2,13 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { streamSSE } from "hono/streaming";
 import { ended, type JobEvents } from "../jobs/events.js";
 import { JOB_STATES, type JobQueue, LIMITS } from "../jobs/jobs.js";
+import type { ScanAllRuns } from "../jobs/scan-all.js";
 import { startScan } from "../service/scans.js";
 import type { VaultStore } from "../vault/store.js";
 import { type AppEnv, problem, problemContent } from "./problem.js";
 
-/** The jobs table and the changes of its jobs. The API has them when it has a database. */
-export type Scans = { queue: JobQueue; events: JobEvents };
+/** The jobs table, the scans of all companies and the changes of each job. The API has them when it has a database. */
+export type Scans = { queue: JobQueue; runs: ScanAllRuns; events: JobEvents };
 
 // A comment line at this interval keeps a quiet stream open through each proxy. See ADR-0030.
 const KEEP_ALIVE_MS = 15_000;

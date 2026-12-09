@@ -2639,6 +2639,158 @@
         "required": [
           "job"
         ]
+      },
+      "ScanAll": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done"
+            ],
+            "description": "`done` after each scan job ended."
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The start of the first scan job that started."
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The end of the last scan job, after each one ended."
+          },
+          "ended": {
+            "type": "integer",
+            "description": "The scan jobs that ended."
+          },
+          "swept": {
+            "type": "integer",
+            "description": "The scan jobs that ended with the state `done`."
+          },
+          "costUsd": {
+            "type": "number",
+            "description": "The estimated cost of all scan jobs in US dollars."
+          },
+          "added": {
+            "type": "integer",
+            "description": "The listings that all sweeps added."
+          },
+          "closed": {
+            "type": "integer",
+            "description": "The listings that all sweeps closed or set to `unknown`."
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScanAllCompany"
+            },
+            "description": "Each company, in the order of the run."
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "state",
+          "startedAt",
+          "finishedAt",
+          "ended",
+          "swept",
+          "costUsd",
+          "added",
+          "closed",
+          "companies"
+        ],
+        "description": "One scan job for each company. See ADR-0035."
+      },
+      "ScanAllCompany": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the scan job of the company."
+          },
+          "company": {
+            "type": "string",
+            "example": "example-co"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "done",
+              "stopped",
+              "failed"
+            ]
+          },
+          "costUsd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The estimated cost in US dollars."
+          },
+          "added": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The listings that the sweep added."
+          },
+          "closed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The listings that the sweep closed or set to `unknown`."
+          }
+        },
+        "required": [
+          "id",
+          "company",
+          "state",
+          "costUsd",
+          "added",
+          "closed"
+        ]
+      },
+      "LatestScanAll": {
+        "type": "object",
+        "properties": {
+          "scan": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ScanAll"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "scan"
+        ]
       }
     },
     "parameters": {}
@@ -3765,6 +3917,142 @@
           },
           "404": {
             "description": "No job has the id. Code `job_not_found`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The API has no database for jobs. Code `internal_error`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scans/all": {
+      "post": {
+        "operationId": "startScanAll",
+        "summary": "Start one scan job for each company that needs a scan today",
+        "description": "Each company on the watchlist with the mode `active`, whose job board needs no browser, that no sweep found today, and that has no scan that is waiting or running.",
+        "tags": [
+          "Jobs"
+        ],
+        "responses": {
+          "202": {
+            "description": "The scan of all companies.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanAll"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A scan of all companies is waiting or running (`scan_running`), or no company needs a scan today (`nothing_to_scan`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The API has no database for jobs. Code `internal_error`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The API has no vault index yet. Code `index_not_ready`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scans/all/latest": {
+      "get": {
+        "operationId": "getLatestScanAll",
+        "summary": "Get the newest scan of all companies",
+        "tags": [
+          "Jobs"
+        ],
+        "responses": {
+          "200": {
+            "description": "The newest scan of all companies, or `null` if there is none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestScanAll"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The API has no database for jobs. Code `internal_error`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scans/all/{id}/events": {
+      "get": {
+        "operationId": "getScanAllEvents",
+        "summary": "Follow one scan of all companies as server-sent events",
+        "description": "Each event is `scan`, with the whole scan of all companies as its data. The first event is the current state. An event comes after each change of one of its scan jobs. The stream ends after each scan job ended. See ADR-0030.",
+        "tags": [
+          "Jobs"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stream.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No scan of all companies has the id. Code `job_not_found`.",
             "content": {
               "application/problem+json": {
                 "schema": {

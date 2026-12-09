@@ -22,6 +22,7 @@ import {
   getExperienceNote as fetchExperienceNote,
   getHealth as fetchHealth,
   getLatestScan as fetchLatestScan,
+  getLatestScanAll as fetchLatestScanAll,
   getListing as fetchListing,
   getShortlist as fetchShortlist,
   getSkill as fetchSkill,
@@ -41,6 +42,8 @@ import {
   type ResolvedLink,
   type RoleEntry,
   type RoleSummary,
+  type ScanAll,
+  type ScanAllCompany,
   type Shortlist,
   type ShortlistListing,
   type SkillsInventory,
@@ -78,6 +81,8 @@ export type {
   ResolvedLink,
   RoleEntry,
   RoleSummary,
+  ScanAll,
+  ScanAllCompany,
   Shortlist,
   ShortlistListing,
   SkillsInventory,
@@ -163,5 +168,12 @@ export function getLatestScan(company: string): Promise<ApiResult<Job | null>> {
   return result(async () => {
     const response = await fetchLatestScan(company);
     return response.status === 200 ? { status: 200, data: response.data.job } : response;
+  });
+}
+
+export function getLatestScanAll(): Promise<ApiResult<ScanAll | null>> {
+  return result(async () => {
+    const response = await fetchLatestScanAll();
+    return response.status === 200 ? { status: 200, data: response.data.scan } : response;
   });
 }

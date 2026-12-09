@@ -109,6 +109,7 @@ The structured data of the vault. The prose stays in the notes. See
 | `sweeps` | Entry of the sweep log of a company: the day and the text |
 | `jobs` | Job of the worker: its state, its lease and the number of attempts ([ADR-0029](../adr/0029-a-jobs-table-with-durable-steps.md)) |
 | `job_steps` | Step of a job, one for each company of a scan: its state, turns, cost, counts, limit and error |
+| `scan_all_jobs` | Job that one press of `Scan all` added, with the id of the press and the position of the job ([ADR-0035](../adr/0035-scan-all-is-one-job-for-each-company.md)) |
 
 A value that breaks the vault's rules is `null` in its column, and its warning is in the
 `warnings` column. The API copies the data of the applications from the vault on each load

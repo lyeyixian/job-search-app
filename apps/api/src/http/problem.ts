@@ -11,6 +11,7 @@ export const problems = {
   company_exists: { status: 409, title: "Company exists" },
   scan_running: { status: 409, title: "Scan running" },
   needs_browser: { status: 409, title: "Needs a browser" },
+  nothing_to_scan: { status: 409, title: "Nothing to scan" },
   job_not_found: { status: 404, title: "Job not found" },
   route_not_found: { status: 404, title: "Route not found" },
   note_not_found: { status: 404, title: "Note not found" },

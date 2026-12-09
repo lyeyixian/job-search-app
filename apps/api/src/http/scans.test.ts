@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { PostgresJobQueue } from "../db/jobs.js";
+import { PostgresScanAllRuns } from "../db/scan-all.js";
 import { testDatabase, testStructuredStore } from "../db/test-database.js";
 import { JobEvents } from "../jobs/events.js";
 import { VaultStore } from "../vault/store.js";
@@ -17,8 +18,9 @@ describe("the scan routes", () => {
   let app: ReturnType<typeof createApp>;
   beforeAll(async () => {
     await store.load();
-    queue = new PostgresJobQueue(await testDatabase());
-    app = createApp(store, { queue, events });
+    const db = await testDatabase();
+    queue = new PostgresJobQueue(db);
+    app = createApp(store, { queue, runs: new PostgresScanAllRuns(db), events });
   });
 
   const start = (company: string) => app.request(`/api/companies/${company}/scans`, { method: "POST" });

@@ -1457,6 +1457,88 @@ export interface LatestScan {
   job: LatestScanJob;
 }
 
+/**
+ * `done` after each scan job ended.
+ */
+export type ScanAllState = typeof ScanAllState[keyof typeof ScanAllState];
+
+
+export const ScanAllState = {
+  running: 'running',
+  done: 'done',
+} as const;
+
+export type ScanAllCompanyState = typeof ScanAllCompanyState[keyof typeof ScanAllCompanyState];
+
+
+export const ScanAllCompanyState = {
+  waiting: 'waiting',
+  running: 'running',
+  done: 'done',
+  stopped: 'stopped',
+  failed: 'failed',
+} as const;
+
+export interface ScanAllCompany {
+  /** The id of the scan job of the company. */
+  id: string;
+  company: string;
+  state: ScanAllCompanyState;
+  /**
+     * The estimated cost in US dollars.
+     * @nullable
+     */
+  costUsd: number | null;
+  /**
+     * The listings that the sweep added.
+     * @nullable
+     */
+  added: number | null;
+  /**
+     * The listings that the sweep closed or set to `unknown`.
+     * @nullable
+     */
+  closed: number | null;
+}
+
+/**
+ * One scan job for each company. See ADR-0035.
+ */
+export interface ScanAll {
+  id: string;
+  createdAt: string;
+  /** `done` after each scan job ended. */
+  state: ScanAllState;
+  /**
+     * The start of the first scan job that started.
+     * @nullable
+     */
+  startedAt: string | null;
+  /**
+     * The end of the last scan job, after each one ended.
+     * @nullable
+     */
+  finishedAt: string | null;
+  /** The scan jobs that ended. */
+  ended: number;
+  /** The scan jobs that ended with the state `done`. */
+  swept: number;
+  /** The estimated cost of all scan jobs in US dollars. */
+  costUsd: number;
+  /** The listings that all sweeps added. */
+  added: number;
+  /** The listings that all sweeps closed or set to `unknown`. */
+  closed: number;
+  /** Each company, in the order of the run. */
+  companies: ScanAllCompany[];
+}
+
+export type LatestScanAllScan = ScanAll & ({ [key: string]: unknown } | null);
+
+export interface LatestScanAll {
+  scan: LatestScanAllScan;
+}
+
 export type GetApplicationsParams = {
   /** Only applications of this company. */
   company?: string;
@@ -2571,6 +2653,152 @@ export const getGetJobEventsUrl = (id: string,) => {
 export const getJobEvents = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<getJobEventsResponse> => {
 
   return apiFetch<getJobEventsResponse>(getGetJobEventsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type startScanAllResponse202 = {
+  data: ScanAll
+  status: 202
+}
+
+export type startScanAllResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type startScanAllResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type startScanAllResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type startScanAllResponseSuccess = (startScanAllResponse202) & {
+  headers: Headers;
+};
+export type startScanAllResponseError = (startScanAllResponse409 | startScanAllResponse500 | startScanAllResponse503) & {
+  headers: Headers;
+};
+
+export type startScanAllResponse = (startScanAllResponseSuccess | startScanAllResponseError)
+
+export const getStartScanAllUrl = () => {
+
+
+
+
+  return `/api/scans/all`
+}
+
+/**
+ * Each company on the watchlist with the mode `active`, whose job board needs no browser, that no sweep found today, and that has no scan that is waiting or running.
+ * @summary Start one scan job for each company that needs a scan today
+ */
+export const startScanAll = async ( options?: Parameters<typeof apiFetch>[1]): Promise<startScanAllResponse> => {
+
+  return apiFetch<startScanAllResponse>(getStartScanAllUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type getLatestScanAllResponse200 = {
+  data: LatestScanAll
+  status: 200
+}
+
+export type getLatestScanAllResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type getLatestScanAllResponseSuccess = (getLatestScanAllResponse200) & {
+  headers: Headers;
+};
+export type getLatestScanAllResponseError = (getLatestScanAllResponse500) & {
+  headers: Headers;
+};
+
+export type getLatestScanAllResponse = (getLatestScanAllResponseSuccess | getLatestScanAllResponseError)
+
+export const getGetLatestScanAllUrl = () => {
+
+
+
+
+  return `/api/scans/all/latest`
+}
+
+/**
+ * @summary Get the newest scan of all companies
+ */
+export const getLatestScanAll = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getLatestScanAllResponse> => {
+
+  return apiFetch<getLatestScanAllResponse>(getGetLatestScanAllUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type getScanAllEventsResponse200 = {
+  data: string
+  status: 200
+}
+
+export type getScanAllEventsResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type getScanAllEventsResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type getScanAllEventsResponseSuccess = (getScanAllEventsResponse200) & {
+  headers: Headers;
+};
+export type getScanAllEventsResponseError = (getScanAllEventsResponse404 | getScanAllEventsResponse500) & {
+  headers: Headers;
+};
+
+export type getScanAllEventsResponse = (getScanAllEventsResponseSuccess | getScanAllEventsResponseError)
+
+export const getGetScanAllEventsUrl = (id: string,) => {
+
+
+
+
+  return `/api/scans/all/${id}/events`
+}
+
+/**
+ * Each event is `scan`, with the whole scan of all companies as its data. The first event is the current state. An event comes after each change of one of its scan jobs. The stream ends after each scan job ended. See ADR-0030.
+ * @summary Follow one scan of all companies as server-sent events
+ */
+export const getScanAllEvents = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<getScanAllEventsResponse> => {
+
+  return apiFetch<getScanAllEventsResponse>(getGetScanAllEventsUrl(id),
   {
     ...options,
     method: 'GET'

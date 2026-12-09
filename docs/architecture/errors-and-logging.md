@@ -18,6 +18,8 @@ How a failure looks to the API, to the person, in the logs and in a trace. See
 | A new company with the name of a company on the watchlist | `409` problem, code `company_exists` | "Name is already on the watchlist." below the name |
 | `Scan now` for a company with a scan that is waiting or running | `409` problem, code `scan_running` | "A scan of this company is already waiting or running." |
 | `Scan now` for a job board that needs a browser | `409` problem, code `needs_browser` | "Scan this job board from Claude Code on your Mac." |
+| `Scan all` while a scan of all companies is waiting or running | `409` problem, code `scan_running` | "A scan of all companies is already waiting or running." |
+| `Scan all` when each company was swept today, or has a scan that is waiting or running | `409` problem, code `nothing_to_scan` | "No company needs a scan today." |
 | A job id that no job has | `404` problem, code `job_not_found` | Nothing. Only the event stream and the job route send it. |
 | A scan stops at a limit | `200`, the job with the state `stopped` and the limit of its step | `Stopped at a limit` and the limit |
 | A scan fails, for example on a job board that does not answer | `200`, the job with the state `failed` and the error of its step | `Failed` and the error in one sentence |

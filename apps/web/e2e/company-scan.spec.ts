@@ -140,3 +140,135 @@ test("company-scan 7: a job board that needs a browser", async ({ page, request 
   await expect(page.getByTestId("scan-needs-browser")).toHaveText("Scan this job board from Claude Code on your Mac.");
   await expect(scanNow(page)).toHaveCount(0);
 });
+
+test.describe("a scan of all companies", () => {
+  // A scan of all companies scans each company with the mode `active`. Each company gets the mode
+  // `watch` before these tests, so that only the companies that these tests add are scanned. The
+  // companies of the fixture vault get the mode `active` again after the tests.
+  let fixtureCompanies: string[] = [];
+
+  test.beforeAll(async ({ request }) => {
+    const { companies } = (await (await request.get(`${API}/companies`)).json()) as {
+      companies: { slug: string; mode: string | null }[];
+    };
+    fixtureCompanies = companies
+      .filter(({ slug, mode }) => mode === "active" && !slug.startsWith("e2e-scan"))
+      .map(({ slug }) => slug);
+    await stopScanning(request);
+  });
+
+  test.afterAll(async ({ request }) => {
+    for (const slug of fixtureCompanies) {
+      expect((await request.put(`${API}/companies/${slug}/watchlist`, { data: { mode: "active" } })).ok()).toBe(true);
+    }
+  });
+
+  /** Gives each company with the mode `active` the mode `watch`. */
+  async function stopScanning(request: APIRequestContext) {
+    const { companies } = (await (await request.get(`${API}/companies`)).json()) as {
+      companies: { slug: string; mode: string | null }[];
+    };
+    for (const { slug } of companies.filter(({ mode }) => mode === "active")) {
+      expect((await request.put(`${API}/companies/${slug}/watchlist`, { data: { mode: "watch" } })).ok()).toBe(true);
+    }
+  }
+
+  const scanAll = (page: import("@playwright/test").Page) => page.getByRole("button", { name: "Scan all" });
+  const row = (page: import("@playwright/test").Page, slug: string) =>
+    page.locator(`[data-testid="company-row"][data-company="${slug}"]`);
+
+  /** The companies of the newest scan of all companies. */
+  async function latestCompanies(request: APIRequestContext): Promise<string[]> {
+    const { scan } = await (await request.get(`${API}/scans/all/latest`)).json();
+    return scan.companies.map(({ company }: { company: string }) => company);
+  }
+
+  test("company-scan 8: start a scan of all companies", async ({ page, request }, testInfo) => {
+    const first = await addCompany(request, `all start a ${testInfo.project.name}`, { recipe: "e2e:slow" });
+    await addCompany(request, `all start b ${testInfo.project.name}`, { recipe: "e2e" });
+    await page.goto("/companies");
+    await scanAll(page).click();
+
+    await expect(page.getByTestId("scan-all-progress")).toHaveText("Scanning 0 of 2 companies");
+    await expect(scanAll(page)).toHaveCount(0);
+    await page.goto(`/companies/${first}`);
+    await expect(page.getByTestId("scan-state")).toHaveText(/^(Waiting|Scanning)$/);
+    await expect(page.getByTestId("scan-state")).toHaveText("Done", { timeout: 20_000 });
+    await page.goto("/companies");
+    await expect(page.getByTestId("scan-all-state")).toHaveText("Done", { timeout: 20_000 });
+  });
+
+  test("company-scan 9: the companies in a scan of all companies", async ({ page, request }, testInfo) => {
+    const name = (what: string) => `all which ${what} ${testInfo.project.name}`;
+    const active = await addCompany(request, name("active"), { recipe: "e2e" });
+    const watch = await addCompany(request, name("watch"), { recipe: "e2e" });
+    expect((await request.put(`${API}/companies/${watch}/watchlist`, { data: { mode: "watch" } })).ok()).toBe(true);
+    await addCompany(request, name("browser"), { needsBrowser: true });
+    // A company that a scan swept today.
+    const swept = await addCompany(request, name("swept"), { recipe: "e2e" });
+    const job = await (await request.post(`${API}/companies/${swept}/scans`)).json();
+    await expect
+      .poll(async () => (await (await request.get(`${API}/jobs/${job.id}`)).json()).state, { timeout: 20_000 })
+      .toBe("done");
+    // A company with a scan that is running.
+    const busy = await addCompany(request, name("busy"), { recipe: "e2e:slow" });
+    expect((await request.post(`${API}/companies/${busy}/scans`)).status()).toBe(202);
+
+    await page.goto("/companies");
+    await scanAll(page).click();
+    await expect(page.getByTestId("scan-all-progress")).toHaveText("Scanning 0 of 1 company");
+    expect(await latestCompanies(request)).toEqual([active]);
+    await expect(page.getByTestId("scan-all-state")).toHaveText("Done", { timeout: 30_000 });
+  });
+
+  test("company-scan 10: watch a scan of all companies as it runs", async ({ page, request }, testInfo) => {
+    const first = await addCompany(request, `all watch a ${testInfo.project.name}`, { recipe: "e2e:slow" });
+    const second = await addCompany(request, `all watch b ${testInfo.project.name}`, { recipe: "e2e:slow" });
+    await page.goto("/companies");
+    await expect(row(page, first).getByTestId("company-last-swept")).toContainText("Not swept yet");
+    await scanAll(page).click();
+
+    await expect(page.getByTestId("scan-all-progress")).toHaveText("Scanning 0 of 2 companies");
+    await expect(page.getByTestId("scan-all-cost")).toHaveText("$0.00 so far");
+    await expect(page.getByTestId("scan-all-progress")).toHaveText("Scanning 1 of 2 companies", { timeout: 20_000 });
+    await expect(page.getByTestId("scan-all-cost")).toHaveText("$0.31 so far");
+    await expect(row(page, first).getByTestId("company-last-swept")).toContainText(todayLabel());
+    await expect(row(page, first).getByTestId("company-listings")).toContainText("2");
+    await expect(row(page, second).getByTestId("company-last-swept")).toContainText("Not swept yet");
+    await expect(page.getByTestId("scan-all-state")).toHaveText("Done", { timeout: 20_000 });
+    await expect(row(page, second).getByTestId("company-last-swept")).toContainText(todayLabel());
+  });
+
+  test("company-scan 11: see the result of a scan of all companies", async ({ page, request }, testInfo) => {
+    const name = (what: string) => `all result ${what} ${testInfo.project.name}`;
+    await addCompany(request, name("a"), { recipe: "e2e" });
+    const limit = await addCompany(request, name("b"), { recipe: "e2e:limit" });
+    await addCompany(request, name("c"), { recipe: "e2e:fail" });
+    await page.goto("/companies");
+    await scanAll(page).click();
+
+    await expect(page.getByTestId("scan-all-state")).toHaveText("Done", { timeout: 30_000 });
+    await expect(page.getByTestId("scan-all-counts")).toHaveText("1 of 3 companies swept, 4 new, 0 closed");
+    await expect(page.getByTestId("scan-all-cost")).toHaveText("$0.76, 0 minutes");
+    await expect(page.getByTestId("scan-all-stopped")).toHaveText(`Stopped at a limit: ${PREFIX} ${name("b")}`);
+    await expect(page.getByTestId("scan-all-failed")).toHaveText(`Failed: ${PREFIX} ${name("c")}`);
+    await page.getByTestId("scan-all-stopped").getByRole("link").click();
+    await expect(page).toHaveURL(new RegExp(`/companies/${limit}$`));
+  });
+
+  test("company-scan 12: no company needs a scan", async ({ page, request }, testInfo) => {
+    // The scans of the tests before this one that stopped or failed swept nothing, so their
+    // companies get the mode `watch`. The one active company had a sweep today.
+    await stopScanning(request);
+    const swept = await addCompany(request, `all nothing ${testInfo.project.name}`, { recipe: "e2e" });
+    const job = await (await request.post(`${API}/companies/${swept}/scans`)).json();
+    await expect
+      .poll(async () => (await (await request.get(`${API}/jobs/${job.id}`)).json()).state, { timeout: 20_000 })
+      .toBe("done");
+    await page.goto("/companies");
+    await scanAll(page).click();
+
+    await expect(page.getByTestId("scan-all-error")).toHaveText("No company needs a scan today.");
+    await expect(scanAll(page)).toBeVisible();
+  });
+});

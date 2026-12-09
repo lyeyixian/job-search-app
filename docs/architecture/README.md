@@ -107,7 +107,7 @@ flowchart TB
 | Container | Technology | Job |
 |---|---|---|
 | Web | Next.js, TypeScript | Renders each page on the server from API data. Forwards `/api/*` from the browser to the API. Holds no data. |
-| API | Hono on Node, TypeScript | The REST API and the MCP server. Owns the vault clone and the vault index. Adds a scan job, and streams the changes of a job to the browser. Serves the OpenAPI document and the docs page. |
+| API | Hono on Node, TypeScript | The REST API and the MCP server. Owns the vault clone and the vault index. Adds a scan job, or one for each company, and streams the changes of a job or of a scan of all companies to the browser. Serves the OpenAPI document and the docs page. |
 | Vault index | A TypeScript object in the API's memory | Holds every parsed note, its links, its backlinks and its warnings, and the structured data as the database last returned it |
 | Database | PostgreSQL with pgvector | Holds the structured data: the frontmatter of each application and the tables of each fit analysis. Owns the status of each application, and all of the market scan: the watchlist, the listing records, the company indexes and the sweep log. Holds the jobs of the worker and their steps. |
 | Worker | Claude Agent SDK on Node, TypeScript | Takes a job from the database, runs `/scan` for each company of it, and saves each step. Saves the listings through the MCP tools of the API. Reads the vault clone of the API and does not write it ([ADR-0033](../adr/0033-the-worker-reads-the-vault-clone-of-the-api.md)). |
@@ -153,6 +153,9 @@ Each step gets its own design and its own decision records before work starts.
      of 60 turns and $3 for each company and $10 for a job
      ([ADR-0031](../adr/0031-limits-on-a-worker-scan.md)). One agent runs each step. No agent
      starts other agents. `Scan now` on the listings page of a company starts a job.
+   - Done: `Scan all` on the list of companies adds one job for each company that needs a scan
+     today ([ADR-0035](../adr/0035-scan-all-is-one-job-for-each-company.md)). The list follows
+     the jobs of the press with server-sent events.
 4. Find companies outside the watchlist.
 
 ### Backlog

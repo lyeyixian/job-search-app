@@ -210,3 +210,16 @@ export const jobSteps = pgTable(
   },
   (table) => [primaryKey({ columns: [table.jobId, table.position] }), index("job_steps_company").on(table.company)],
 );
+
+/** The scan jobs that one press of `Scan all` added. One row for each company. See ADR-0035. */
+export const scanAllJobs = pgTable(
+  "scan_all_jobs",
+  {
+    runId: uuid().notNull(),
+    jobId: uuid()
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    position: integer().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.runId, table.jobId] }), index("scan_all_jobs_job").on(table.jobId)],
+);

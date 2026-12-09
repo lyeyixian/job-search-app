@@ -22,12 +22,12 @@ const LIMIT_TEXT: Record<NonNullable<JobStep["limit"]>, string> = {
   "job-cost": "The job reached a cost of $10.",
 };
 
-function minutes(from: string, to: number): string {
+export function minutes(from: string, to: number): string {
   const n = Math.max(0, Math.floor((to - Date.parse(from)) / 60_000));
   return n === 1 ? "1 minute" : `${n} minutes`;
 }
 
-function dollars(value: number | null): string {
+export function dollars(value: number | null): string {
   return `$${(value ?? 0).toFixed(2)}`;
 }
 

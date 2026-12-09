@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { type CompanySummary, getCompanies } from "@/api/client";
+import { type CompanySummary, getCompanies, getLatestScanAll } from "@/api/client";
 import { ApiProblem } from "@/components/api-problem";
 import { MODE_LABEL } from "@/components/board/labels";
+import { ScanAllPanel } from "@/components/companies/scan-all-panel";
 import { AddCompany } from "@/components/companies/watchlist-form";
 import { Badge } from "@/components/ui/badge";
 import { day } from "@/lib/day";
@@ -11,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Companies" };
 
-// The feature is docs/features/company-listings.md.
+// The features are docs/features/company-listings.md and docs/features/company-scan.md.
 export default function CompaniesPage() {
   return (
     <main className="mx-auto flex w-full min-w-0 max-w-4xl flex-1 flex-col gap-4 p-4 sm:p-6">
@@ -69,9 +70,10 @@ function Row({ company }: { company: CompanySummary }) {
 
 // The companies are read on each request. Next.js does not prerender them.
 async function CompaniesData() {
-  const result = await getCompanies();
+  const [result, scan] = await Promise.all([getCompanies(), getLatestScanAll()]);
   if (!result.ok) return <ApiProblem code={result.code} traceId={result.traceId} />;
   const { companies } = result.data;
+  const names = Object.fromEntries(companies.map(({ slug, name }) => [slug, name]));
 
   if (companies.length === 0) {
     return (
@@ -83,6 +85,7 @@ async function CompaniesData() {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
+      <ScanAllPanel latest={scan.ok ? scan.data : null} names={names} />
       <p className="text-muted-foreground text-sm">
         <span className="font-medium text-foreground tabular-nums" data-testid="companies-count">
           {companies.length}

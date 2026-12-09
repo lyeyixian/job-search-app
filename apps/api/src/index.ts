@@ -2,6 +2,7 @@ import { serve } from "@hono/node-server";
 import { config } from "./config.js";
 import { connect, migrateDatabase } from "./db/client.js";
 import { JOB_CHANNEL, PostgresJobQueue } from "./db/jobs.js";
+import { PostgresScanAllRuns } from "./db/scan-all.js";
 import { PostgresStructuredStore } from "./db/structured.js";
 import { createApp } from "./http/app.js";
 import { JobEvents } from "./jobs/events.js";
@@ -19,7 +20,11 @@ const telemetry = startTelemetry();
 const database = connect(config.databaseUrl);
 const store = new VaultStore(config.vaultPath, new PostgresStructuredStore(database.db));
 const events = new JobEvents();
-const app = createApp(store, { queue: new PostgresJobQueue(database.db), events });
+const app = createApp(store, {
+  queue: new PostgresJobQueue(database.db),
+  runs: new PostgresScanAllRuns(database.db),
+  events,
+});
 
 const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
   logger.info({ port, tracesExported: Boolean(config.otlpEndpoint) }, "API listening");
