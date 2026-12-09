@@ -26,8 +26,8 @@
     {
       "idx": 3,
       "version": "7",
-      "when": 1796829313267,
-      "tag": "0003_scan_all",
+      "when": 1796827558834,
+      "tag": "0003_application_owned",
       "breakpoints": true
     }
   ]
