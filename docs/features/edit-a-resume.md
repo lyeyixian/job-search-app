@@ -2,11 +2,13 @@
 
 You can change the tailored resume of an application in the app. On the resume tab of the
 application page, you open the resume text, change the words or the order, and make the resume
-again. The app makes the new resume in a few seconds and shows it as it prints. Use this to
-fine-tune a resume before you apply.
+again. The app makes the new resume in a few seconds and shows it as it prints. Claude Code on
+your Mac can do the same edit for you, with the same checks. Use this to fine-tune a resume
+before you apply.
 
 **As** the person who runs this job search,
-**I want** to change the text of a tailored resume and see the new resume in the app,
+**I want** to change the text of a tailored resume, myself or through Claude Code, and see the
+new resume in the app,
 **so that** I can fine-tune a resume for an application without leaving the app.
 
 ## Acceptance criteria
@@ -86,6 +88,26 @@ fine-tune a resume before you apply.
 - **When** the resume skill runs again for the same application
 - **Then** the skill tells me that I edited the resume, and asks me before it replaces it
 
+### 11. Claude Code reads the resume text
+
+- **Given** the application has a tailored resume
+- **When** I ask Claude Code on my Mac to change the resume of the application
+- **Then** Claude Code starts from the same resume text that I see with `Edit resume`
+
+### 12. Claude Code makes the resume again
+
+- **Given** Claude Code changed the resume text of an application
+- **When** Claude Code saves the change
+- **Then** Claude Code tells me that the new resume is ready
+- **And** the resume tab and the download show the new resume after I load the page again
+
+### 13. Claude Code gets the same problems as I do
+
+- **Given** the change of Claude Code breaks a check of criterion 4, 5 or 6
+- **When** Claude Code saves the change
+- **Then** Claude Code tells me each problem with the same words that the app shows
+- **And** the resume tab and the download still show the resume from before
+
 ## Assumptions
 
 - You change the words and the order of a resume more often than the choice of what it holds. For
@@ -101,5 +123,7 @@ fine-tune a resume before you apply.
 
 ## Decisions
 
+- **Claude Code can edit a resume in the app.** You asked for this on 9 December 2026, so that
+  an agent can fine-tune a resume with the same checks as the editor.
 - **You edit the resume text in the app.** You asked for this on 9 December 2026. It replaces the
   decision of 14 November 2026 that you edit the text outside the app.
