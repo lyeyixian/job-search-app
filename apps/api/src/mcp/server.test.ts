@@ -34,15 +34,105 @@ describe("the MCP server at /api/mcp", () => {
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       "add_company",
       "find_applications",
+      "get_application",
       "get_company_listings",
       "get_listing",
       "get_watchlist",
       "link_application",
       "record_sweep",
+      "save_application",
       "save_listings",
       "set_application_status",
       "update_watchlist",
     ]);
+  });
+
+  it("saves an application from a listing, as /fit --listing does, and reads it back", async () => {
+    const mcp = await connect();
+    const body = [
+      "# Integration Engineer",
+      "",
+      "Build the integrations.",
+      "",
+      "## Fit analysis",
+      "",
+      "### Verdict: stretch",
+      "",
+      "A stretch.",
+      "",
+      "### Requirements",
+      "",
+      "| Requirement | Kind | Firmness | Grade | Evidence |",
+      "|---|---|---|---|---|",
+      "| Integrations | must-have | likely-firm: the core | partial | none |",
+      "",
+    ].join("\n");
+    const saved = await mcp.callTool({
+      name: "save_application",
+      arguments: {
+        slug: "marlow-freight-integration-engineer",
+        company: "Marlow Freight",
+        title: "Integration Engineer",
+        region: "sg",
+        url: null,
+        sourceListing: "marlow-freight/integration-engineer-4001",
+        captured: "2026-12-09",
+        verdict: "stretch",
+        direction: "caution",
+        analyzed: "2026-12-09",
+        body,
+      },
+    });
+    expect(saved.isError).toBeFalsy();
+    expect(saved.structuredContent).toEqual({
+      application: {
+        slug: "marlow-freight-integration-engineer",
+        company: "Marlow Freight",
+        title: "Integration Engineer",
+        status: "analyzed",
+        verdict: "stretch",
+      },
+    });
+
+    const read = await mcp.callTool({
+      name: "get_application",
+      arguments: { slug: "marlow-freight-integration-engineer" },
+    });
+    expect(read.structuredContent).toMatchObject({
+      application: { body, frontmatter: { "source-listing": "marlow-freight/integration-engineer-4001" } },
+    });
+    const listing = await mcp.callTool({
+      name: "get_listing",
+      arguments: { company: "marlow-freight", slug: "integration-engineer-4001" },
+    });
+    expect(listing.structuredContent).toMatchObject({
+      listing: { application: "marlow-freight-integration-engineer" },
+    });
+
+    const page = await app.request("/api/applications/marlow-freight-integration-engineer");
+    expect(page.status).toBe(200);
+    expect(await page.json()).toMatchObject({ fit: { requirements: [{ grade: "partial" }] } });
+  });
+
+  it("refuses an application that breaks the schema", async () => {
+    const result = await (await connect()).callTool({
+      name: "save_application",
+      arguments: {
+        slug: "Not Kebab",
+        company: "X",
+        title: "Y",
+        region: "sg",
+        url: null,
+        sourceListing: null,
+        captured: "2026-12-09",
+        verdict: null,
+        direction: null,
+        analyzed: null,
+        body: "Text.",
+      },
+    });
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain("invalid_request");
   });
 
   it("saves the listings of a sweep and records the sweep, as a scan does", async () => {

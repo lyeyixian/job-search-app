@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getCompanies, getCompany, getListing } from "./companies.js";
-import { extractStructured, loadVault, type VaultIndex, withMarketNotes } from "./load.js";
+import { extractStructured, loadVault, type VaultIndex, withOwnedNotes } from "./load.js";
 import { parseNote } from "./parser.js";
 
 const fixtureVault = fileURLToPath(new URL("../../../../fixtures/vault", import.meta.url));
@@ -16,7 +16,7 @@ function indexOf(notes: Record<string, string>): VaultIndex {
   const parsed = new Map(Object.entries(notes).map(([path, source]) => [path, parseNote(path, source)]));
   const structured = extractStructured(parsed);
   return {
-    notes: withMarketNotes(parsed, structured),
+    notes: withOwnedNotes(parsed, structured),
     files: new Set(Object.keys(notes)),
     loadedAt: new Date(),
     commit: null,
