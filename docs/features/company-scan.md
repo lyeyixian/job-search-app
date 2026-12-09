@@ -1,12 +1,13 @@
 # Company scan
 
 A scan checks the job board of one company for new, changed and closed listings, and triages each
-new listing. You start a scan from the listings page of the company, and you watch it on the same
-page. You use it when you want fresh listings for one company without a session on your Mac.
+new listing. You start a scan of one company from its listings page, or a scan of all companies
+from the list of companies. You watch a scan on the same page where you started it. You use it
+when you want fresh listings without a session on your Mac.
 
 **As** the person who runs this job search,
-**I want** to scan the job board of one company from the app,
-**so that** the listings of that company are up to date when I look at them.
+**I want** to scan the job board of one company, or of all companies, from the app,
+**so that** the listings are up to date when I look at them.
 
 ## Acceptance criteria
 
@@ -67,17 +68,68 @@ page. You use it when you want fresh listings for one company without a session 
 - **Then** I do not see `Scan now`
 - **And** I see the text `Scan this job board from Claude Code on your Mac.`
 
+### 8. Start a scan of all companies
+
+- **Given** I am on the list of companies
+- **And** no scan of all companies is waiting or running
+- **When** I select `Scan all`
+- **Then** I see `Scanning 0 of 104 companies`, where 104 is the number of companies in the scan
+- **And** `Scan all` is not available until the scan ends
+- **And** the listings page of each company in the scan shows the label `Waiting` or `Scanning`
+
+### 9. The companies in a scan of all companies
+
+- **Given** I select `Scan all`
+- **When** the scan starts
+- **Then** the scan has each company with the mode `Scan`
+- **And** the scan does not have a company with the mode `Don't scan`
+- **And** the scan does not have a company whose job board needs a browser
+- **And** the scan does not have a company that has a scan that is waiting or running
+- **And** the scan does not have a company that a scan swept today
+
+### 10. Watch a scan of all companies as it runs
+
+- **Given** a scan of all companies is running
+- **When** I look at the list of companies
+- **Then** I see `Scanning 12 of 104 companies` and the cost so far in US dollars
+- **And** I see the numbers change the moment each company ends, with no reload of the page
+- **And** the row of each company that ended shows the new last sweep and the new number of
+  listings, with no reload of the page
+
+### 11. See the result of a scan of all companies
+
+- **Given** a scan of all companies ended
+- **When** I look at the list of companies
+- **Then** I see the label `Done`, the number of companies that the scan swept, the number of new
+  listings and the number of listings that closed
+- **And** I see the cost of the scan in US dollars and its length in minutes
+- **And** I see the name of each company whose scan ended with `Stopped at a limit` or `Failed`,
+  with a link to its listings page
+
+### 12. No company needs a scan
+
+- **Given** each company in a scan of all companies has a scan that is waiting or running, or a
+  scan swept it today
+- **When** I select `Scan all`
+- **Then** I see `No company needs a scan today.`
+- **And** `Scan all` is available
+
 ## Assumptions
 
 - A scan of one company takes 2 to 3 minutes and costs about $1 today. A first scan of a large
   job board costs more, because each listing is new.
+- There are about 110 companies with the mode `Scan` today. A scan of one company costs about
+  $0.30 in the middle case, so a scan of all of them costs about $33. No limit stops the total.
 - All the labels and texts on this page are my proposals: `Scan now`, `Waiting`, `Scanning`,
-  `Done`, `Stopped at a limit`, `Failed` and `Scan this job board from Claude Code on your Mac.`
+  `Done`, `Stopped at a limit`, `Failed`, `Scan this job board from Claude Code on your Mac.`,
+  `Scan all`, `Scanning 12 of 104 companies` and `No company needs a scan today.`
 
 ## Decisions
 
-- **One company at a time comes first.** A scan of more than one company in one action comes
-  later. You chose this on 8 December 2026.
+- **A scan of all companies is one scan for each company.** Each company keeps the limits of 60
+  turns and $3, and the scan of all companies has no limit of its own. You rejected a limit of $40
+  for all companies, a limit of $10 that stops after about 30 companies, and a scan of only the
+  companies that no scan swept in 7 days. You chose this on 9 December 2026.
 - **The limits of a scan are 60 turns and $3.** A first scan of a large job board fits in them.
   You rejected 40 turns and $2 as too tight. You chose this on 8 December 2026.
 - **You watch the scan as it happens.** The page shows each change the moment it happens. You

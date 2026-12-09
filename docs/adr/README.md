@@ -38,3 +38,4 @@ file that replaces it.
 | [0031](0031-limits-on-a-worker-scan.md) | Limits on a worker scan | Accepted |
 | [0032](0032-the-database-owns-the-watchlist.md) | The database owns the watchlist | Accepted |
 | [0033](0033-the-worker-reads-the-vault-clone-of-the-api.md) | The worker reads the vault clone of the API | Accepted |
+| [0035](0035-scan-all-is-one-job-for-each-company.md) | Scan all is one job for each company | Accepted |
