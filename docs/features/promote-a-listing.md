@@ -68,7 +68,7 @@ my Mac.
 
 ### 8. A fit analysis that stops at a limit
 
-- **Given** a fit analysis reached 40 turns or a cost of $2 before it ended
+- **Given** a fit analysis reached 100 turns or a cost of $3 before it ended
 - **When** I look at the page of the listing
 - **Then** I see the label `Stopped at a limit` and the limit that it reached
 - **And** no application for the listing is on the board
@@ -91,13 +91,13 @@ my Mac.
 
 ## Assumptions
 
-- A fit analysis of one listing takes 2 to 4 minutes and costs less than $1. I did not measure
-  this yet.
+- A fit analysis of one listing takes about 3 minutes and costs about $1.40 to $1.60. Two runs
+  on 9 December 2026 took 11 and 48 turns.
 - All the labels and texts on this page are my proposals: `Create application`, `Waiting`,
   `Analyzing`, `Done`, `Stopped at a limit` and `Failed`.
 - A listing with the state `unknown` can still be promoted, because the job board can still have
   it. This is my proposal.
-- The limits of 40 turns and $2 are my proposal.
+- The limits of 100 turns and $3 are my proposal. The cost is the real limit, because the number of turns varies a lot from one run to the next.
 
 ## Decisions
 
