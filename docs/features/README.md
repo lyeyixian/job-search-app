@@ -18,6 +18,8 @@ and triage.
   companies.
 - [Company listings](company-listings.md). See all the listings of one company, and read one
   listing.
+- [Promote a listing](promote-a-listing.md). Make an application with a fit analysis from any
+  listing.
 - [Watchlist](watchlist.md). Add a company to the watchlist, and edit what it says about a
   company.
 - [Company scan](company-scan.md). Scan the job board of one company, and watch the scan.
