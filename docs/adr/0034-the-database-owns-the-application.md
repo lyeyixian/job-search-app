@@ -22,12 +22,17 @@ the application, the prose included.
 
 ## Decision
 
-The database owns all of an application that `/fit` creates: the frontmatter, the posting text,
+The database owns all of each application: the frontmatter, the posting text,
 the verdict and direction paragraphs, the requirements table and the gaps. `/fit` saves the
 application through tools on the service layer
 ([ADR-0026](0026-one-service-layer-and-task-shaped-mcp-tools.md)), from the worker or from Claude
 Code on the owner's Mac. `/fit` does not write `posting.md`. The worker keeps the read-only
 vault clone of ADR-0033, and has no key.
+
+One last import copies each application that is in the vault now into the database. After it,
+the load stops reading `applications/*/posting.md`, and a second run of `/fit` reads the
+application from the database. The owner chose this on 2026-12-09 over a database for the new
+applications only, so that the app reads applications from one place.
 
 ## Consequences
 
@@ -37,11 +42,14 @@ vault clone of ADR-0033, and has no key.
   tool, not from `posting.md`.
 - Claude sessions in the cloud can no longer run `/fit`, also for a pasted posting, because they
   cannot reach the server ([ADR-0021](0021-jobs-start-from-the-app-or-the-mac.md)).
-- Obsidian no longer shows a new application or its fit analysis.
+- Obsidian no longer shows an application or its fit analysis. The `posting.md` files stay in
+  the vault after the import, out of date, until the owner removes them.
 - The links from the evidence of a fit analysis to an achievement, and the backlinks of a role
-  note, come from the database for these applications.
+  note, come from the database.
 - The push to the vault lost because it puts a write key back on the server, one day after
   ADR-0033 took it away. The pull request lost because the application shows only after a merge
   on GitHub and a Refresh.
 - This replaces the posting text and the verdict and direction paragraphs in the list of what
-  stays in the vault in ADR-0017, for each application that the database owns.
+  stays in the vault in ADR-0017, and the copy of the frontmatter and the fit analysis on each load in
+  [ADR-0025](0025-copy-the-structured-data-on-each-load.md) and
+  [ADR-0027](0027-the-database-owns-the-status.md).
