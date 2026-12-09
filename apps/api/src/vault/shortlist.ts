@@ -1,6 +1,6 @@
 import { splitTitle } from "./experience.js";
 import type { VaultIndex } from "./load.js";
-import { checkDay, type Status, type Warning } from "./schema.js";
+import { checkDay, type Direction, type Status, type Verdict, type Warning } from "./schema.js";
 import type { IndexRecord, Notes } from "./structured.js";
 import { enumValue, table } from "./table.js";
 
@@ -18,6 +18,10 @@ export type Promotion = {
   found: boolean;
   /** `null` if the application does not exist or has no permitted status. */
   status: Status | null;
+  /** `null` if the application does not exist or has no verdict yet. */
+  verdict: Verdict | null;
+  /** `null` if the application does not exist or has no direction check yet. */
+  direction: Direction | null;
 };
 
 /** One row of a company index. */
@@ -71,7 +75,13 @@ export const INDEX_TITLE = /\s+-\s+listing index\s*$/i;
 function promotion(index: VaultIndex, slug: string | null): Promotion | null {
   if (!slug) return null;
   const record = index.structured.applications.get(slug);
-  return { slug, found: Boolean(record), status: record?.fields.status ?? null };
+  return {
+    slug,
+    found: Boolean(record),
+    status: record?.fields.status ?? null,
+    verdict: record?.fields.verdict ?? null,
+    direction: record?.fields.direction ?? null,
+  };
 }
 
 /** The slug in an `Application` cell. Some rows write it as a link. */

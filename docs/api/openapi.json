@@ -1752,12 +1752,41 @@
                   null
                 ],
                 "description": "`null` if the application does not exist or has no permitted status."
+              },
+              "verdict": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "strong-fit",
+                  "good-fit",
+                  "stretch",
+                  "skip",
+                  null
+                ],
+                "description": "`null` if the application has no verdict."
+              },
+              "direction": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "aligned",
+                  "caution",
+                  "conflict",
+                  null
+                ],
+                "description": "`null` if the application has no direction."
               }
             },
             "required": [
               "slug",
               "found",
-              "status"
+              "status",
+              "verdict",
+              "direction"
             ],
             "description": "The application that the listing was promoted to. `null` if it was not promoted."
           },
@@ -2143,12 +2172,41 @@
                   null
                 ],
                 "description": "`null` if the application does not exist or has no permitted status."
+              },
+              "verdict": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "strong-fit",
+                  "good-fit",
+                  "stretch",
+                  "skip",
+                  null
+                ],
+                "description": "`null` if the application has no verdict."
+              },
+              "direction": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "aligned",
+                  "caution",
+                  "conflict",
+                  null
+                ],
+                "description": "`null` if the application has no direction."
               }
             },
             "required": [
               "slug",
               "found",
-              "status"
+              "status",
+              "verdict",
+              "direction"
             ],
             "description": "The application that the listing was promoted to. `null` if it was not promoted."
           },

@@ -234,7 +234,13 @@ describe("getListing", () => {
       reason: "Backend work on developer tools",
       lastSeen: "2026-10-20",
       state: "open",
-      application: { slug: "example-co-backend-engineer", found: true, status: "applied" },
+      application: {
+        slug: "example-co-backend-engineer",
+        found: true,
+        status: "applied",
+        verdict: "good-fit",
+        direction: "aligned",
+      },
       body: [
         "Example Co is a made-up company. This listing is not real.",
         "",
