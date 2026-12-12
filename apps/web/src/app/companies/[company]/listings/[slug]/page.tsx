@@ -8,7 +8,6 @@ import { regionLabel, STATUS_LABEL } from "@/components/board/labels";
 import { Fact } from "@/components/companies/fact";
 import { StateLabel, TriageBadge } from "@/components/companies/listing-labels";
 import { CopyCommand } from "@/components/copy-command";
-import { Markdown } from "@/components/markdown";
 import { MissingLink } from "@/components/note-link";
 import { NoteWarnings } from "@/components/note-warnings";
 import { day } from "@/lib/day";
@@ -31,9 +30,9 @@ async function ListingData({ params }: Pick<PageProps<"/companies/[company]/list
     if (result.code === "note_not_found") notFound();
     return <ApiProblem code={result.code} traceId={result.traceId} />;
   }
-  const { companyName, title, region, level, firstSeen, lastSeen, url, triage, reason, state, application, body } =
+  const { companyName, title, region, level, firstSeen, lastSeen, url, triage, reason, state, application } =
     result.data;
-  const { links, backlinks, warnings } = result.data;
+  const { backlinks, warnings } = result.data;
   const notOpen = state === "closed" || state === "unknown";
 
   return (
@@ -114,9 +113,6 @@ async function ListingData({ params }: Pick<PageProps<"/companies/[company]/list
         </div>
       ) : null}
 
-      <section className="border-t pt-4" aria-label="Text of the listing" data-testid="listing-body">
-        <Markdown links={links}>{body}</Markdown>
-      </section>
       <Backlinks backlinks={backlinks} />
     </>
   );

@@ -187,7 +187,6 @@ export const ApplicationSchema = ApplicationSummarySchema.extend({
     })
     .nullable()
     .openapi({ description: "The listing that the application came from." }),
-  posting: z.string().openapi({ description: "The posting, without the fit analysis. Markdown." }),
   fit: FitAnalysisSchema.nullable().openapi({ description: "`null` if the note has no fit analysis." }),
   links,
   backlinks,
@@ -202,7 +201,7 @@ const getApplicationRoute = createRoute({
   method: "get",
   path: "/applications/{slug}",
   operationId: "getApplication",
-  summary: "Get one application with its posting and its fit analysis",
+  summary: "Get one application with its fit analysis",
   tags: ["Applications"],
   request: { params: SlugParamSchema },
   responses: {

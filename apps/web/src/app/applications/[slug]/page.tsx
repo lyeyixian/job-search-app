@@ -17,7 +17,6 @@ import {
   VERDICT_STYLE,
   warningText,
 } from "@/components/board/labels";
-import { Markdown } from "@/components/markdown";
 import { MissingLink } from "@/components/note-link";
 import { Badge } from "@/components/ui/badge";
 import { day } from "@/lib/day";
@@ -120,7 +119,7 @@ async function ApplicationData({ params }: Pick<PageProps<"/applications/[slug]"
     return <ApiProblem code={result.code} traceId={result.traceId} />;
   }
   const application = result.data;
-  const { company, title, fit, posting, hasResume, warnings, links, backlinks } = application;
+  const { company, title, fit, hasResume, warnings, links, backlinks } = application;
 
   const fitPart: Part = {
     id: "fit",
@@ -131,7 +130,6 @@ async function ApplicationData({ params }: Pick<PageProps<"/applications/[slug]"
       <p className="text-muted-foreground text-sm">This application has no fit analysis yet.</p>
     ),
   };
-  const postingPart: Part = { id: "posting", label: "Posting", content: <Markdown links={links}>{posting}</Markdown> };
   const resumePart: Part = {
     id: "resume",
     label: "Resume",
@@ -160,8 +158,8 @@ async function ApplicationData({ params }: Pick<PageProps<"/applications/[slug]"
           ))}
         </ul>
       ) : null}
-      {/* The fit analysis is what the person acts on, so it comes first when the note has one. */}
-      <PartTabs parts={[fitPart, postingPart, resumePart]} first={fit ? "fit" : "posting"} />
+      {/* The fit analysis is what the person acts on, so it comes first. The posting is on the job board. */}
+      <PartTabs parts={[fitPart, resumePart]} first="fit" />
       <Backlinks backlinks={backlinks} />
     </>
   );

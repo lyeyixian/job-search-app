@@ -187,9 +187,9 @@ test("company-listings 8: read one listing", async ({ page }) => {
   await expect(page.getByTestId("fact-state")).toHaveText("Closed");
   await expect(page.getByTestId("listing-not-open")).toContainText("This listing is closed.");
 
-  const body = page.getByTestId("listing-body");
-  await expect(body).toContainText("Kestrel Pay is a made-up company. This listing is not real.");
-  await expect(body.getByRole("heading", { name: "What you will do" })).toBeVisible();
+  // The page does not show the text of the listing. The person reads it on the job board.
+  await expect(page.getByText("Kestrel Pay is a made-up company.")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "What you will do" })).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
   await page.getByRole("link", { name: "All listings of Kestrel Pay" }).click();

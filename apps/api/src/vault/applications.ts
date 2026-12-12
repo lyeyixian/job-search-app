@@ -167,8 +167,6 @@ export type ApplicationDetail = ApplicationSummary & {
   /** The day of the last fit analysis. */
   analyzed: string | null;
   listing: SourceListing | null;
-  /** The posting as markdown, without its title and without the fit analysis. */
-  posting: string;
   /** `null` if the note has no fit analysis. */
   fit: FitAnalysis | null;
 };
@@ -183,7 +181,7 @@ export function getApplication(index: VaultIndex, slug: string): ApplicationDeta
   const fields = record.fields;
   const [company = "", listingSlug = ""] = fields["source-listing"]?.split("/") ?? [];
   const listing = index.notes.get(`search/market/${company}/${listingSlug}.md`);
-  const { posting, fit } = splitPosting(note.body);
+  const { fit } = splitPosting(note.body);
   const tables = index.structured.fitTables.get(slug) ?? { requirements: [], gaps: [] };
 
   return {
@@ -200,7 +198,6 @@ export function getApplication(index: VaultIndex, slug: string): ApplicationDeta
               : (listing && splitTitle(listing.body).title) || null,
         }
       : null,
-    posting: splitTitle(posting).body,
     fit: fit === null ? null : fitAnalysisFrom(index, fit, tables),
     warnings: [...base.warnings, ...record.detailWarnings],
   };
