@@ -68,7 +68,7 @@ describe("listApplications", () => {
 });
 
 describe("getApplication", () => {
-  it("returns the facts, the posting without the fit analysis, and the fit analysis", () => {
+  it("returns the facts and the fit analysis", () => {
     const application = getApplication(index, "example-co-backend-engineer");
 
     expect(application).toMatchObject({
@@ -80,8 +80,6 @@ describe("getApplication", () => {
       hasResume: true,
       warnings: [],
     });
-    expect(application?.posting.startsWith("Example Co is a made-up company.")).toBe(true);
-    expect(application?.posting).not.toContain("Fit analysis");
     expect(application?.fit?.requirements).toHaveLength(6);
     expect(application?.fit?.gaps.map((gap) => gap.action)).toEqual(["positioning", "learning", "learning"]);
   });

@@ -125,9 +125,6 @@ export const ListingSchema = z
     lastSeen: day("The day of the last sweep that found the listing.", "2026-10-20"),
     state: StateSchema,
     application: PromotionSchema,
-    body: z.string().openapi({
-      description: "The text of the listing as the job board had it, as markdown, without the title line.",
-    }),
     warnings: z.array(WarningSchema).openapi({ description: "Each field of the note that breaks the vault's rules." }),
     links,
     backlinks,
@@ -281,7 +278,9 @@ export function companyRoutes(store: VaultStore) {
       if (!listing) {
         return problem(c, "note_not_found", `The company ${folder} has no listing with the slug ${slug}.`);
       }
-      return c.json({ ...listing, ...noteLinks(index, notePath.listing(folder, slug)) }, 200);
+      // The page shows no text of the listing. The person reads it on the job board. MCP still returns it.
+      const { body: _body, ...fields } = listing;
+      return c.json({ ...fields, ...noteLinks(index, notePath.listing(folder, slug)) }, 200);
     })
     .openapi(updateWatchlistRoute, async (c) => {
       const { company: slug } = c.req.valid("param");

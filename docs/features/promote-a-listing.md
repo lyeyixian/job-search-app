@@ -39,7 +39,7 @@ listing that the scan rejected, for example as practice.
 - **Given** I ran the promote command of a listing in Claude Code on my Mac, and it ended
 - **When** I open the board
 - **Then** I see the new application as a card in the `analyzed` column
-- **And** its application page shows the posting and the full fit analysis
+- **And** its application page shows the full fit analysis
 
 ### 5. A listing that I promoted already
 

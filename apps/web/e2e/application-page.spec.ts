@@ -7,6 +7,8 @@ import { expect, type Page, test } from "@playwright/test";
 const FULL = "/applications/example-co-backend-engineer";
 // No link, no source listing, no resume.
 const BARE = "/applications/pine-street-backend-engineer";
+// No fit analysis.
+const BARE_FIT = "/applications/harbor-data-software-engineer";
 
 const tab = (page: Page, name: string) => page.getByRole("tab", { name });
 const requirement = (page: Page, name: string) => page.getByTestId("requirement").filter({ hasText: name });
@@ -51,23 +53,23 @@ test("application-page 2: open the posting on the job board", async ({ page }) =
   await expect(page.getByTestId("application-links")).toHaveCount(0);
 });
 
-test("application-page 3: read the posting and the fit analysis as two parts", async ({ page }) => {
+test("application-page 3: read the fit analysis and the resume as two parts", async ({ page }) => {
   await page.goto(FULL);
 
-  await expect(tab(page, "Fit analysis")).toBeVisible();
-  await expect(tab(page, "Posting")).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveText(["Fit analysis", "Resume"]);
 
-  // One selection goes to the posting. The fit analysis is not on the page to scroll through.
-  await tab(page, "Posting").click();
-  await expect(page.getByTestId("part-posting")).toContainText("The Developer Tools team builds the services");
-  await expect(page.getByTestId("part-posting")).not.toContainText("Direction check");
+  // One selection goes to the resume. The fit analysis is not on the page to scroll through.
+  await tab(page, "Resume").click();
+  await expect(page.getByTestId("part-resume")).toBeVisible();
   await expect(page.getByTestId("part-fit")).toHaveCount(0);
 
   // One selection goes back to the fit analysis.
   await tab(page, "Fit analysis").click();
   await expect(page.getByTestId("part-fit")).toContainText("Direction check");
-  await expect(page.getByTestId("part-fit")).not.toContainText("The Developer Tools team builds the services");
-  await expect(page.getByTestId("part-posting")).toHaveCount(0);
+  await expect(page.getByTestId("part-resume")).toHaveCount(0);
+
+  // The page does not show the text of the posting.
+  await expect(page.getByText("The Developer Tools team builds the services")).toHaveCount(0);
 });
 
 test("application-page 4: the fit analysis comes first", async ({ page }) => {
@@ -75,12 +77,17 @@ test("application-page 4: the fit analysis comes first", async ({ page }) => {
 
   await expect(tab(page, "Fit analysis")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("fit-verdict")).toContainText("three of the four are met");
-  await expect(page.getByTestId("part-posting")).toHaveCount(0);
+  await expect(page.getByTestId("part-resume")).toHaveCount(0);
 
-  // The tab of the fit analysis is before the tab of the posting.
+  // The tab of the fit analysis is before the tab of the resume.
   const fit = await tab(page, "Fit analysis").boundingBox();
-  const posting = await tab(page, "Posting").boundingBox();
-  expect(fit?.x).toBeLessThan(posting?.x ?? 0);
+  const resume = await tab(page, "Resume").boundingBox();
+  expect(fit?.x).toBeLessThan(resume?.x ?? 0);
+
+  // With no fit analysis, the page opens at the fit analysis and says that none exists yet.
+  await page.goto(BARE_FIT);
+  await expect(tab(page, "Fit analysis")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("part-fit")).toContainText("This application has no fit analysis yet.");
 });
 
 test("application-page 5: read the requirements table", async ({ page, isMobile }) => {

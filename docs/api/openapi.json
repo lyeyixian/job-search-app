@@ -371,10 +371,6 @@
                 ],
                 "description": "The listing that the application came from."
               },
-              "posting": {
-                "type": "string",
-                "description": "The posting, without the fit analysis. Markdown."
-              },
               "fit": {
                 "$ref": "#/components/schemas/FitAnalysis"
               },
@@ -397,7 +393,6 @@
               "url",
               "analyzed",
               "listing",
-              "posting",
               "fit",
               "links",
               "backlinks"
@@ -2210,10 +2205,6 @@
             ],
             "description": "The application that the listing was promoted to. `null` if it was not promoted."
           },
-          "body": {
-            "type": "string",
-            "description": "The text of the listing as the job board had it, as markdown, without the title line."
-          },
           "warnings": {
             "type": "array",
             "items": {
@@ -2250,7 +2241,6 @@
           "lastSeen",
           "state",
           "application",
-          "body",
           "warnings",
           "links",
           "backlinks"
@@ -2654,7 +2644,7 @@
     "/api/applications/{slug}": {
       "get": {
         "operationId": "getApplication",
-        "summary": "Get one application with its posting and its fit analysis",
+        "summary": "Get one application with its fit analysis",
         "tags": [
           "Applications"
         ],

@@ -522,8 +522,6 @@ export type Application = ApplicationSummary & ({
      * @nullable
      */
   listing: ApplicationListing;
-  /** The posting, without the fit analysis. Markdown. */
-  posting: string;
   fit: FitAnalysis | null;
   /** Each `[[wikilink]]` in the markdown of this response, one time, with its target. The markdown keeps the links as the note writes them. */
   links: ResolvedLink[];
@@ -1311,8 +1309,6 @@ export interface Listing {
      * @nullable
      */
   application: ListingApplication;
-  /** The text of the listing as the job board had it, as markdown, without the title line. */
-  body: string;
   /** Each field of the note that breaks the vault's rules. */
   warnings: Warning[];
   /** Each `[[wikilink]]` in the markdown of this response, one time, with its target. The markdown keeps the links as the note writes them. */
@@ -1608,7 +1604,7 @@ export const getGetApplicationUrl = (slug: string,) => {
 }
 
 /**
- * @summary Get one application with its posting and its fit analysis
+ * @summary Get one application with its fit analysis
  */
 export const getApplication = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<getApplicationResponse> => {
 
