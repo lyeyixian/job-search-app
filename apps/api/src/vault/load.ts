@@ -4,7 +4,7 @@ import { applicationNotes, extractApplications, extractFitTables, isPostingPath 
 import { extractMarket, isMarketPath, marketNotes } from "./market.js";
 import { type Note, parseNote } from "./parser.js";
 import { extractIndexRows } from "./shortlist.js";
-import type { Notes, StructuredData } from "./structured.js";
+import type { Notes, ResumeFiles, StructuredData } from "./structured.js";
 
 export type VaultIndex = {
   /** Every parsed note, keyed by its path from the vault root. */
@@ -29,6 +29,7 @@ export function extractStructured(notes: Notes): StructuredData {
     fitTables: extractFitTables(notes),
     indexRows: extractIndexRows(notes),
     ...extractMarket(notes),
+    resumes: new Set(),
   };
 }
 
@@ -47,6 +48,32 @@ async function allFiles(dir: string): Promise<string[]> {
   return files.sort();
 }
 
+const RESUME = /^applications\/([^/]+)\/resume\.yaml$/;
+
+/** The slugs of the applications whose folder has a `resume.yaml` and a `resume.pdf`. */
+export function resumeSlugs(files: Set<string>): Set<string> {
+  const slugs = new Set<string>();
+  for (const path of files) {
+    const slug = RESUME.exec(path)?.[1];
+    if (slug && files.has(`applications/${slug}/resume.pdf`)) slugs.add(slug);
+  }
+  return slugs;
+}
+
+/** Reads the tailored resumes of the vault, for their one import. See ADR-0036. */
+export async function readResumes(vaultPath: string, files: Set<string>): Promise<ResumeFiles[]> {
+  const resumes: ResumeFiles[] = [];
+  for (const slug of [...resumeSlugs(files)].sort()) {
+    const folder = join(vaultPath, "applications", slug);
+    resumes.push({
+      slug,
+      yaml: await readFile(join(folder, "resume.yaml"), "utf8"),
+      pdf: await readFile(join(folder, "resume.pdf")),
+    });
+  }
+  return resumes;
+}
+
 /** Reads every markdown file below `vaultPath`, records the path of every file, and builds a new index. */
 export async function loadVault(vaultPath: string, commit: string | null = null): Promise<VaultIndex> {
   const notes = new Map<string, Note>();
@@ -59,6 +86,7 @@ export async function loadVault(vaultPath: string, commit: string | null = null)
     }
   }
   const structured = extractStructured(notes);
+  structured.resumes = resumeSlugs(files);
   return { notes: withOwnedNotes(notes, structured), files, loadedAt: new Date(), commit, structured };
 }
 

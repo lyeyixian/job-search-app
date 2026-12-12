@@ -37,6 +37,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The stand-in resume render script of the fixture vault runs through uv.
+      - uses: astral-sh/setup-uv@v7
       - run: pnpm test
 
   openapi:
@@ -65,6 +67,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: astral-sh/setup-uv@v7
       - run: pnpm --filter @job-search/web exec playwright install --with-deps chromium
       - run: pnpm e2e
       - uses: actions/upload-artifact@v7

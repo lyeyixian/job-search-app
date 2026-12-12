@@ -163,6 +163,7 @@ describe("getRoles", () => {
         fitTables: new Map(),
         indexRows: [],
         sweeps: new Map(),
+        resumes: new Set(),
         companies: new Map(),
         listings: [],
       },

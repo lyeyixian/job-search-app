@@ -102,7 +102,7 @@ flowchart TB
 | Web | Next.js, TypeScript | Renders each page on the server from API data. Forwards `/api/*` from the browser to the API. Holds no data. |
 | API | Hono on Node, TypeScript | The REST API and the MCP server. Owns the vault clone and the vault index. Serves the OpenAPI document and the docs page. |
 | Vault index | A TypeScript object in the API's memory | Holds every parsed note, its links, its backlinks and its warnings, and the structured data as the database last returned it |
-| Database | PostgreSQL with pgvector | Owns each application: its frontmatter, its status, its posting text and its fit analysis ([ADR-0034](../adr/0034-the-database-owns-the-application.md)). Owns all of the market scan: the watchlist, the listing records, the company indexes and the sweep log. |
+| Database | PostgreSQL with pgvector | Owns each application: its frontmatter, its status, its posting text and its fit analysis ([ADR-0034](../adr/0034-the-database-owns-the-application.md)). Owns the tailored resume of each application: its YAML and its PDF ([ADR-0036](../adr/0036-the-database-owns-the-tailored-resume.md)). Owns all of the market scan: the watchlist, the listing records, the company indexes and the sweep log. |
 | Claude Code | Claude Code on the owner's Mac | Runs all agent work: `/scan`, `/fit`, `/resume` and a change of status. Saves through the MCP tools ([ADR-0035](../adr/0035-agent-work-runs-in-claude-code-on-the-mac.md)). |
 | Vault clone | A git working copy on a volume | The server's copy of the vault, pulled with the deploy key |
 | tailscale serve | Tailscale on the host | Gives the app HTTPS and keeps it private to the tailnet |
@@ -134,6 +134,10 @@ Each step gets its own design and its own decision records before work starts.
      ([ADR-0034](../adr/0034-the-database-owns-the-application.md)). `/fit` saves through the
      MCP tool `save_application`. The page of a listing gives the `/fit --listing` command to run
      in Claude Code.
+   - Done: the database owns each tailored resume
+     ([ADR-0036](../adr/0036-the-database-owns-the-tailored-resume.md)). Claude Code reads and
+     edits a resume through the MCP tools `get_resume` and `save_resume`. The API makes the PDF
+     with the render script of the vault.
 3. The market scan in the app.
    - Done: the database owns the market scan and the watchlist
      ([ADR-0028](../adr/0028-the-database-owns-the-market-scan.md),

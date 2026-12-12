@@ -1,4 +1,16 @@
-import { boolean, date, integer, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  customType,
+  date,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { BRIDGING_ACTIONS, GRADES, REQUIREMENT_KINDS } from "../vault/fit.js";
 import { MODES } from "../vault/market.js";
 import { DIRECTIONS, REGIONS, STATUSES, VERDICTS, type Warning } from "../vault/schema.js";
@@ -41,6 +53,24 @@ export const applications = pgTable("applications", {
   warnings: jsonb().$type<Warning[]>().notNull().default([]),
   /** The warnings of the keys that only the page of the application reads. */
   detailWarnings: jsonb().$type<Warning[]>().notNull().default([]),
+});
+
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType: () => "bytea",
+});
+
+/**
+ * The tailored resume of each application: the `resume.yaml` and the PDF that the render script of
+ * the vault made from it. A save writes both, or neither. See ADR-0036.
+ *
+ * No foreign key: `/fit` replaces the row of an application when it runs again, and a cascade would
+ * then delete the resume.
+ */
+export const resumes = pgTable("resumes", {
+  applicationSlug: text().primaryKey(),
+  yaml: text().notNull(),
+  pdf: bytea().notNull(),
+  savedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
 /** Each row of the requirements table of each fit analysis. */

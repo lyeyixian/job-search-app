@@ -37,11 +37,13 @@ describe("the MCP server at /api/mcp", () => {
       "get_application",
       "get_company_listings",
       "get_listing",
+      "get_resume",
       "get_watchlist",
       "link_application",
       "record_sweep",
       "save_application",
       "save_listings",
+      "save_resume",
       "set_application_status",
       "update_watchlist",
     ]);
@@ -222,5 +224,54 @@ describe("the MCP server at /api/mcp", () => {
     });
     expect(result.isError).toBe(true);
     expect(JSON.stringify(result.content)).toContain("note_not_found");
+  });
+
+  it("reads a resume, saves an edit of it, and serves the new PDF", async () => {
+    const mcp = await connect();
+    const slug = "juniper-health-backend-engineer";
+    const read = await mcp.callTool({ name: "get_resume", arguments: { slug } });
+    const { yaml } = (read.structuredContent as { resume: { yaml: string } }).resume;
+    expect(yaml).toContain("title_line: Backend Engineer");
+
+    const edited = yaml.replace("title_line: Backend Engineer", "title_line: Platform Backend Engineer");
+    const saved = await mcp.callTool({ name: "save_resume", arguments: { slug, yaml: edited } });
+    expect(saved.isError).toBeFalsy();
+    expect(saved.structuredContent).toEqual({ resume: { slug, pdf: `/api/applications/${slug}/resume.pdf` } });
+
+    const pdf = await app.request(`/api/applications/${slug}/resume.pdf`);
+    expect(new TextDecoder().decode(await pdf.arrayBuffer())).toContain("Platform Backend Engineer");
+    const again = await mcp.callTool({ name: "get_resume", arguments: { slug } });
+    expect((again.structuredContent as { resume: { yaml: string } }).resume.yaml).toBe(edited);
+  });
+
+  it("refuses a resume that fails a check, and keeps the resume from before", async () => {
+    const mcp = await connect();
+    const slug = "kestrel-pay-software-engineer";
+    const before = await (await app.request(`/api/applications/${slug}/resume.pdf`)).arrayBuffer();
+    const read = await mcp.callTool({ name: "get_resume", arguments: { slug } });
+    const { yaml } = (read.structuredContent as { resume: { yaml: string } }).resume;
+    const broken = yaml.replace("northwind-software-engineer#service-catalogue", "northwind-software-engineer#on-call");
+
+    const refused = await mcp.callTool({ name: "save_resume", arguments: { slug, yaml: broken } });
+    expect(refused.isError).toBe(true);
+    expect(refused.content).toEqual([
+      {
+        type: "text",
+        text: "resume_rejected: Experience 1, bullet 2: no achievement with this name: northwind-software-engineer#on-call",
+      },
+    ]);
+    const after = await (await app.request(`/api/applications/${slug}/resume.pdf`)).arrayBuffer();
+    expect(new Uint8Array(after)).toEqual(new Uint8Array(before));
+  });
+
+  it("says so for an application with no resume", async () => {
+    const result = await (await connect()).callTool({
+      name: "get_resume",
+      arguments: { slug: "pine-street-backend-engineer" },
+    });
+    expect(result.isError).toBe(true);
+    expect(result.content).toEqual([
+      { type: "text", text: "resume_not_found: The application pine-street-backend-engineer has no resume." },
+    ]);
   });
 });

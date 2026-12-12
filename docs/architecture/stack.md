@@ -14,7 +14,7 @@ version, with TypeScript 7, Node 26 and pnpm 12.
 | Components | shadcn/ui on Radix | Menu, tabs, tables, badges, filters | [ADR-0006](../adr/0006-tailwind-with-shadcn-ui.md) |
 | Styling | Tailwind CSS | Layout and phone breakpoints | [ADR-0006](../adr/0006-tailwind-with-shadcn-ui.md) |
 | Markdown view | react-markdown, on unified with remark and rehype | Turns a note body into HTML with links | [ADR-0001](../adr/0001-nextjs-with-typescript.md) |
-| PDF view | PDF.js | Draws the committed resume PDF | [ADR-0007](../adr/0007-serve-the-committed-resume-pdf.md) |
+| PDF view | PDF.js | Draws the resume PDF that the database holds | [ADR-0007](../adr/0007-serve-the-committed-resume-pdf.md), [ADR-0036](../adr/0036-the-database-owns-the-tailored-resume.md) |
 | API client | Orval | Types and `fetch` functions generated from the OpenAPI document | [ADR-0014](../adr/0014-orval-generates-the-web-client.md) |
 
 ## API
@@ -32,6 +32,7 @@ version, with TypeScript 7, Node 26 and pnpm 12.
 | Logging | pino | One JSON line per request, with the trace id | [ADR-0012](../adr/0012-problem-details-and-json-logs.md) |
 | Vault sync | git command line | `git pull` in the vault clone | [ADR-0003](../adr/0003-read-only-deploy-key.md) |
 | Database driver | postgres (Postgres.js) | The connection pool to Postgres | [ADR-0024](../adr/0024-drizzle-for-queries-and-migrations.md) |
+| Resume render | uv and Python 3 in the API image | Runs `tools/resume/render.py` of the vault to make a resume PDF | [ADR-0036](../adr/0036-the-database-owns-the-tailored-resume.md) |
 | Queries and migrations | Drizzle ORM, drizzle-kit | The schema in TypeScript, typed queries, and the SQL migrations in `apps/api/drizzle/` | [ADR-0024](../adr/0024-drizzle-for-queries-and-migrations.md) |
 
 ## Both services

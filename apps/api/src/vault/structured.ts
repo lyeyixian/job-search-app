@@ -76,6 +76,15 @@ export type StructuredData = {
   companies: Map<string, CompanyRecord>;
   /** Each listing record, in the order of the companies and the slugs. */
   listings: ListingRecord[];
+  /** The slugs of the applications that have a tailored resume. See ADR-0036. */
+  resumes: Set<string>;
+};
+
+/** The tailored resume of one application: its `resume.yaml` and the PDF made from it. */
+export type ResumeFiles = {
+  slug: string;
+  yaml: string;
+  pdf: Uint8Array;
 };
 
 /** Saves and loads the structured data. The API keeps it in Postgres. */
@@ -95,6 +104,15 @@ export interface StructuredStore extends MarketWriter {
   load(): Promise<StructuredData>;
   /** Sets the status of one application. False if no application has the slug. */
   setStatus(slug: string, status: Status): Promise<boolean>;
+  /**
+   * The one import of the tailored resumes of the vault. It calls `read` and saves the resumes
+   * only into a database that has no resume yet. See ADR-0036.
+   */
+  importResumes(read: () => Promise<ResumeFiles[]>): Promise<void>;
+  /** Adds or replaces the resume of one application. */
+  saveResume(resume: ResumeFiles): Promise<void>;
+  /** The resume of one application, or null if it has none. */
+  getResume(slug: string): Promise<ResumeFiles | null>;
 }
 
 export type Notes = Map<string, Note>;

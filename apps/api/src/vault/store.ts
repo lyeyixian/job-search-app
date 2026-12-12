@@ -1,7 +1,7 @@
 import { trace } from "@opentelemetry/api";
-import { loadVault, type VaultIndex, withOwnedNotes } from "./load.js";
+import { loadVault, readResumes, type VaultIndex, withOwnedNotes } from "./load.js";
 import type { Status } from "./schema.js";
-import type { StructuredStore } from "./structured.js";
+import type { ResumeFiles, StructuredStore } from "./structured.js";
 import { type SyncResult, syncVault } from "./sync.js";
 
 const tracer = trace.getTracer("job-search-api");
@@ -77,6 +77,22 @@ export class VaultStore {
     });
   }
 
+  /**
+   * The tailored resume of one application, or null if it has none. With no database, the store
+   * reads it from the vault.
+   */
+  async getResume(slug: string): Promise<ResumeFiles | null> {
+    if (this.#structured) return this.#structured.getResume(slug);
+    const index = this.#index;
+    // The index lists the resumes of the vault, so a slug cannot name a file outside it.
+    if (!index?.structured.resumes.has(slug)) return null;
+    const [resume] = await readResumes(
+      this.vaultPath,
+      new Set([`applications/${slug}/resume.yaml`, `applications/${slug}/resume.pdf`]),
+    );
+    return resume ?? null;
+  }
+
   #serial<T>(work: () => Promise<T>): Promise<T> {
     const result = this.#queue.then(work);
     this.#queue = result.catch(() => undefined);
@@ -88,6 +104,7 @@ export class VaultStore {
     const structured = this.#structured;
     if (structured) {
       await step("db.save", () => structured.save(index.structured));
+      await step("db.import_resumes", () => structured.importResumes(() => readResumes(this.vaultPath, index.files)));
       index.structured = await step("db.load", () => structured.load());
       index.notes = withOwnedNotes(index.notes, index.structured);
     }

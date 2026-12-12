@@ -1,0 +1,46 @@
+# A made-up resume. See README.md of the fixture vault.
+region: sg
+header:
+  name: Alex Tan
+  title_line: Software Engineer
+  location: Singapore
+  email: alex.tan@example.com
+  phone: "+65 5550 0100"
+  work_authorization: Singapore citizen
+summary: >-
+  Software engineer who builds internal tools and backend services.
+skills:
+  - category: Languages
+    skills: [TypeScript, SQL]
+  - category: Tools
+    skills: [Postgres, Docker]
+experience:
+  - company: Northwind Traders
+    title: Software Engineer
+    location: Singapore
+    start: 2023-07
+    end: null
+    bullets:
+      - text: Cut the build time of the main repository.
+        source: northwind-software-engineer#cut-build-time
+      - text: Built a catalogue of the services of the company.
+        source: northwind-software-engineer#service-catalogue
+  - company: Harbour Bank
+    title: Graduate Software Engineer
+    location: Singapore
+    start: 2021-08
+    end: 2022-06
+    bullets:
+      - text: Added a retry for failed transfers.
+        source: harbour-payments-rotation#retry-for-failed-transfers
+projects:
+  - name: Open Maps
+    link: example.com/open-maps
+    bullets:
+      - text: Added a tile cache to an open-source map viewer.
+        source: open-maps#tile-cache
+education:
+  - institution: Example University
+    qualification: B.Sc. Computer Science
+    period: 2017 - 2021
+certifications: []
