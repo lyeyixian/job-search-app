@@ -1,12 +1,11 @@
 # Application page
 
-The application page shows all that the vault holds about one application: the facts about it,
-the posting, the fit analysis and the tailored resume. You use it to decide if you will apply, and
-to prepare when you do.
+The application page shows the facts about one application, its fit analysis and its tailored
+resume. You use it to decide if you will apply, and to prepare when you do. You read the posting on
+the job board.
 
 **As** the person who runs this job search,
-**I want** to read the posting, the fit analysis and the tailored resume of one application in one
-place,
+**I want** to read the fit analysis and the tailored resume of one application in one place,
 **so that** I can decide what to do with the application and prepare for it.
 
 ## Acceptance criteria
@@ -28,21 +27,22 @@ place,
 - **When** I look at the top of the page
 - **Then** the page shows no link and no empty space for one
 
-### 3. Read the posting and the fit analysis as two parts
+### 3. Read the fit analysis and the resume as two parts
 
 - **Given** I am on the page of an application
 - **When** I look at the page
-- **Then** the fit analysis, the posting and the resume are three tabs, and one tab shows at a time
+- **Then** the fit analysis and the resume are two tabs, and one tab shows at a time
 - **And** I can go to each tab with one selection
-- **Given** the application has no fit analysis
-- **When** I open the page
-- **Then** the page opens at the posting
+- **And** the page does not show the text of the posting
 
 ### 4. The fit analysis comes first
 
 - **Given** the application has a fit analysis
 - **When** I open the page
-- **Then** I see the fit analysis before the posting
+- **Then** I see the fit analysis before the resume
+- **Given** the application has no fit analysis
+- **When** I open the page
+- **Then** the page opens at the fit analysis and tells me that no fit analysis exists yet
 
 ### 5. Read the requirements table
 
@@ -97,8 +97,10 @@ place,
 
 ## Decisions
 
-- **The fit analysis comes before the posting.** The fit analysis is what you act on. The posting
-  is long, and you read it less often.
+- **The fit analysis comes first.** The fit analysis is what you act on.
+- **No posting in the app.** You read the posting on the job board. You said on 12 Dec 2026 that
+  you do not read it in the app. The vault keeps the text of the posting, because `/fit` and
+  `/resume` read it.
 - **The page shows the resume as it prints.** The page does not show the text that you edit to
   make the resume. You edit that text outside the app.
 - **No fit analysis from before.** When a new fit analysis replaces an old one, the page shows only

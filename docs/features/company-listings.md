@@ -67,7 +67,7 @@ listing in full. You use them when you want to look past the shortlist.
 - **When** its page opens
 - **Then** I see the company, the title, the region, the level and the day first seen
 - **And** I see the triage, the reason and the state
-- **And** I see the full text of the listing as the job board had it
+- **And** the page does not show the text of the listing
 
 ### 9. Open the listing on the job board
 
@@ -104,5 +104,8 @@ listing in full. You use them when you want to look past the shortlist.
   company. It does not show how a sweep reads the job board.
 - **The sweeps show as days only.** The sweep log also holds the instructions for a sweep, and
   those stay out.
+- **No text of the listing in the app.** You read the listing on the job board. You said on 12
+  Dec 2026 that you do not read the posting in the app. The vault keeps the text, because `/fit`
+  reads it when you promote a listing.
 - **The page does not change a triage.** You change the watchlist of a company with `Edit
   watchlist`. See [Watchlist](watchlist.md).
