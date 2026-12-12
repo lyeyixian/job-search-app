@@ -75,11 +75,13 @@ describe("the company routes", () => {
     expect(ProblemSchema.parse(await response.json()).code).toBe("note_not_found");
   });
 
-  it("GET /api/companies/{company}/listings/{slug} returns 200 and the listing with its text", async () => {
+  it("GET /api/companies/{company}/listings/{slug} returns 200 and the listing without its text", async () => {
     const response = await app.request("/api/companies/kestrel-pay/listings/site-reliability-engineer-2004");
 
     expect(response.status).toBe(200);
-    const body = ListingSchema.parse(await response.json());
+    const json = await response.json();
+    expect(json).not.toHaveProperty("body");
+    const body = ListingSchema.parse(json);
     expect(body).toMatchObject({
       companyName: "Kestrel Pay",
       title: "Site Reliability Engineer",
@@ -90,7 +92,6 @@ describe("the company routes", () => {
       url: "https://example.com/kestrel-pay/jobs/2004",
       application: null,
     });
-    expect(body.body).toContain("## What you will do");
   });
 
   it("GET /api/companies/{company}/listings/{slug} returns a 404 problem for a listing that does not exist", async () => {

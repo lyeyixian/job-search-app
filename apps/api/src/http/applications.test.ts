@@ -68,7 +68,9 @@ describe("GET /api/applications/{slug}", () => {
     const response = await app.request("/api/applications/example-co-backend-engineer");
 
     expect(response.status).toBe(200);
-    const body = ApplicationSchema.parse(await response.json());
+    const json = await response.json();
+    expect(json).not.toHaveProperty("posting");
+    const body = ApplicationSchema.parse(json);
     expect(body.title).toBe("Backend Engineer");
     expect(body.fit?.requirements[0]?.grade).toBe("met");
   });
