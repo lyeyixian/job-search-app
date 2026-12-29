@@ -71,7 +71,8 @@ no approval.
 
 - Write each commit message and each pull request title as a
   [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope): subject`.
-  A squash merge puts the pull request title on `main`.
+  This repo merges by rebase, so each commit lands on `main` as written.
+  The pull request title does not.
 - The types are `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci` and `chore`.
 - The scope is `web` or `api`. Omit the scope if the change is in both apps or in neither.
 - Example: `feat(web): show the application board`.

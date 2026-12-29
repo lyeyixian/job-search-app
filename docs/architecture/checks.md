@@ -42,13 +42,14 @@ All six jobs must pass before a merge.
 
 ## The title workflow
 
-A squash merge puts the pull request title on `main`. The title workflow fails if the title is not
-a Conventional Commit, as `AGENTS.md` describes it. It is a separate workflow because it also runs
-when someone edits the title. It runs a shell pattern and installs nothing.
+This repo merges by rebase, so each commit lands on `main` and the pull request title does not. The
+title workflow still fails if the title is not a Conventional Commit, as `AGENTS.md` describes it,
+but it does not guard `main`. It is a separate workflow because it also runs when someone edits
+the title. It runs a shell pattern and installs nothing.
 
 | Job | Checks | Catches |
 |---|---|---|
-| Pull request title | A type from the list, an optional scope of `web` or `api`, a subject with no period at the end, and 72 characters or fewer | A commit on `main` that does not follow the format |
+| Pull request title | A type from the list, an optional scope of `web` or `api`, a subject with no period at the end, and 72 characters or fewer | A pull request title that does not follow the format |
 
 ## Rules on main
 
