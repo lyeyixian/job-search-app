@@ -14,7 +14,9 @@ services:
     volumes:
       - dev-db-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "job_search", "-d", "job_search"]
+      # With an address, because on its first start Postgres runs its setup on a server that answers
+      # on the socket only. Without an address, the check passes before a program can connect.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "job_search", "-d", "job_search"]
       interval: 2s
       timeout: 3s
       retries: 15
