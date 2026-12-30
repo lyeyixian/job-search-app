@@ -1,23 +1,14 @@
-import { execFileSync } from "node:child_process";
-import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { API_URL, psql } from "./services.mjs";
 
 // One test for each criterion of docs/features/company-scan.md, with the same name. Criterion 3
 // adds a company that is not on the watchlist, so the "writes" projects run this file.
-
-const API = "http://localhost:3001/api";
-// Playwright runs in apps/web.
-const composeFile = join(process.cwd(), "../../compose.dev.yaml");
-
-function psql(sql: string) {
-  execFileSync("docker", ["compose", "-f", composeFile, "exec", "-T", "db", "psql", "-U", "job_search", "-c", sql]);
-}
 
 test.describe.configure({ mode: "serial" });
 
 test.afterAll(async ({ request }) => {
   psql("DELETE FROM companies WHERE slug = 'e2e-not-watched'");
-  expect((await request.post(`${API}/refresh`)).ok()).toBe(true);
+  expect((await request.post(`${API_URL}/api/refresh`)).ok()).toBe(true);
 });
 
 test("company-scan 1: copy the scan command", async ({ page, context, browserName }) => {
@@ -40,7 +31,7 @@ test("company-scan 3: a company that is not on the watchlist", async ({ page, re
   psql(
     "INSERT INTO companies (slug, name, on_watchlist) VALUES ('e2e-not-watched', 'E2E Not Watched', false) ON CONFLICT DO NOTHING",
   );
-  expect((await request.post(`${API}/refresh`)).ok()).toBe(true);
+  expect((await request.post(`${API_URL}/api/refresh`)).ok()).toBe(true);
   await page.goto("/companies/e2e-not-watched");
 
   await expect(page.getByTestId("company-not-watched")).toBeVisible();
