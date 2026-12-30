@@ -1,9 +1,8 @@
 # Architecture
 
 How the job search app is built. This folder covers version one, the app that reads the vault,
-the edit step, and step 3, the market scan in the database. All agent work runs in Claude Code on
-the owner's Mac and saves through the MCP tools
-([ADR-0035](../adr/0035-agent-work-runs-in-claude-code-on-the-mac.md)). The feature spec is in [`../features/`](../features/README.md) and the reasons for each
+the edit step, and step 3, the market scan in the database. Agent work runs in Claude Code, on a schedule on the home server through Infinitary or on the
+owner's Mac, and saves through the MCP tools ([ADR-0037](../adr/0037-agent-work-runs-on-a-schedule-on-the-home-server.md)). The feature spec is in [`../features/`](../features/README.md) and the reasons for each
 choice are in [`../adr/`](../adr/README.md).
 
 | Page | What it shows |
@@ -38,7 +37,7 @@ flowchart TB
     tailnet["<b>Tailscale</b><br/>[External]<br/><small>Private network</small>"]:::external
     vault[("<b>Vault repo</b><br/>[External: GitHub]<br/><small>Private notes and PDFs</small>")]:::external
     writers(["<b>Skills and the person</b><br/>[Person]<br/><small>Write the notes</small>"]):::external
-    claude["<b>Claude Code</b><br/>[External: owner's Mac]<br/><small>Runs the skills, calls the MCP tools</small>"]:::external
+    claude["<b>Claude Code</b><br/>[External: home server, Mac]<br/><small>Runs the skills, calls the MCP tools</small>"]:::external
     boards["<b>Job boards</b><br/>[External]<br/><small>Listings of each company</small>"]:::external
 
     user -- "opens pages, HTTPS" --> tailnet
@@ -64,7 +63,7 @@ Which parts that run or hold data make up the app, and how do they talk?
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, sans-serif","fontSize":"14px","lineColor":"#8b949e","clusterBkg":"#161b22","clusterBorder":"#30363d","edgeLabelBackground":"#0d1117","primaryTextColor":"#e6edf3","titleColor":"#e6edf3"},"flowchart":{"curve":"linear","nodeSpacing":40,"rankSpacing":50}}}%%
 flowchart TB
     user(["<b>Job seeker</b><br/>[Person]<br/><small>Uses own devices</small>"]):::person
-    claude["<b>Claude Code</b><br/>[External: owner's Mac]<br/><small>Calls the MCP tools</small>"]:::external
+    claude["<b>Claude Code</b><br/>[External: home server, Mac]<br/><small>Calls the MCP tools</small>"]:::external
     serve["<b>tailscale serve</b><br/>[External: Tailscale]<br/><small>HTTPS on the tailnet</small>"]:::external
 
     subgraph system["Job search app"]
@@ -103,7 +102,7 @@ flowchart TB
 | API | Hono on Node, TypeScript | The REST API and the MCP server. Owns the vault clone and the vault index. Serves the OpenAPI document and the docs page. |
 | Vault index | A TypeScript object in the API's memory | Holds every parsed note, its links, its backlinks and its warnings, and the structured data as the database last returned it |
 | Database | PostgreSQL with pgvector | Owns each application: its frontmatter, its status, its posting text and its fit analysis ([ADR-0034](../adr/0034-the-database-owns-the-application.md)). Owns all of the market scan: the watchlist, the listing records, the company indexes and the sweep log. |
-| Claude Code | Claude Code on the owner's Mac | Runs all agent work: `/scan`, `/fit`, `/resume` and a change of status. Saves through the MCP tools ([ADR-0035](../adr/0035-agent-work-runs-in-claude-code-on-the-mac.md)). |
+| Claude Code | Claude Code, run by Infinitary on the home server or on the owner's Mac | Runs all agent work: `/scan`, `/fit`, `/resume` and a change of status. Saves through the MCP tools ([ADR-0037](../adr/0037-agent-work-runs-on-a-schedule-on-the-home-server.md)). |
 | Vault clone | A git working copy on a volume | The server's copy of the vault, pulled with the deploy key |
 | tailscale serve | Tailscale on the host | Gives the app HTTPS and keeps it private to the tailnet |
 
@@ -140,8 +139,9 @@ Each step gets its own design and its own decision records before work starts.
      [ADR-0032](../adr/0032-the-database-owns-the-watchlist.md)). `/scan` and `/fit --listing`
      read and save through MCP tools. The app edits the watchlist.
    - Done and removed: a worker that ran `/scan` and `/fit` from the app with an API key. All
-     agent work now runs in Claude Code on the Mac
-     ([ADR-0035](../adr/0035-agent-work-runs-in-claude-code-on-the-mac.md)). The listings page
+     agent work ran in Claude Code on the Mac
+     ([ADR-0035](../adr/0035-agent-work-runs-in-claude-code-on-the-mac.md)). It now runs in Infinitary on the home server
+     ([ADR-0037](../adr/0037-agent-work-runs-on-a-schedule-on-the-home-server.md)). The listings page
      of a company gives the `/scan` command to run.
 4. Find companies outside the watchlist.
 

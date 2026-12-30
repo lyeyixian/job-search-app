@@ -25,8 +25,8 @@ Claude Code, and run `/scan` or `/fit` in the vault folder:
 claude mcp add --transport http job-search-local http://localhost:3000/api/mcp
 ```
 
-The app has no worker. Claude Code on your Mac runs the agent work
-([ADR-0035](../adr/0035-agent-work-runs-in-claude-code-on-the-mac.md)).
+The app has no worker. Agent work runs in Claude Code, on the home server through Infinitary or
+on your Mac ([ADR-0037](../adr/0037-agent-work-runs-on-a-schedule-on-the-home-server.md)).
 
 ## Use your real vault
 

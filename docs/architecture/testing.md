@@ -32,7 +32,7 @@ apps/web/e2e/application-board.spec.ts
   database with `psql`, and then send a Refresh. The other tests never see the changed data.
 - The tests of Company scan and Promote a listing check the command that the page shows, and copy
   it. No browser test runs Claude Code or spends money. A criterion that needs a run of Claude Code
-  on the Mac is a skipped test with the reason.
+  is a skipped test with the reason.
 - A criterion that cannot be tested in a browser says so in a skipped test with the reason.
 - The browser test of Refresh runs on the fixture vault, where Refresh does not pull. The API
   tests in `apps/api/src/vault/sync.test.ts` make a git repo and a clone of it in a temporary
