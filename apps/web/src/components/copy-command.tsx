@@ -4,7 +4,7 @@ import { useState } from "react";
 
 // The features are docs/features/company-scan.md and docs/features/promote-a-listing.md.
 
-/** A command to run in Claude Code on the Mac, with a button that copies it. See ADR-0035. */
+/** A command to run in Claude Code, with a button that copies it. See ADR-0037. */
 export function CopyCommand({ label, command, testId }: { label: string; command: string; testId: string }) {
   const [copied, setCopied] = useState(false);
 
