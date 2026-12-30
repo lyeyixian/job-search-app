@@ -7,7 +7,7 @@ How the code is tested, and how a test maps to the spec. See
 |---|---|---|---|---|
 | Unit | Vitest | The parser, the schema check, the link resolver, the queries | Files in `fixtures/vault/` | `apps/api/src/vault/` next to the code |
 | API | Vitest | Each endpoint: status codes, and the response against its Zod schema | The API in-process, no network | `apps/api/src/http/` next to the code |
-| Browser | Playwright | Each acceptance criterion in the spec | Both services, a real browser | `apps/web/e2e/` |
+| Browser | Playwright | Each acceptance criterion in the spec | Web, the API and Postgres on ports of their own, a real browser | `apps/web/e2e/` |
 
 ## From a criterion to a test
 
@@ -28,8 +28,9 @@ apps/web/e2e/application-board.spec.ts
 - The tests that change data are in `application-board-status.spec.ts`, `watchlist.spec.ts` and
   `company-scan.spec.ts`. They run in the `desktop-writes` and `phone-writes` projects, after all
   other tests, one project at a time and with one Playwright worker. Each test puts the data back.
-  The app cannot remove a company, so these files remove the companies that they added in the dev
-  database with `psql`, and then send a Refresh. The other tests never see the changed data.
+  The app cannot remove a company, so these files remove the companies that they added in the
+  database of the tests with `psql`, and then send a Refresh. The other tests never see the
+  changed data.
 - The tests of Company scan and Promote a listing check the command that the page shows, and copy
   it. No browser test runs Claude Code or spends money. A criterion that needs a run of Claude Code
   is a skipped test with the reason.
@@ -39,6 +40,19 @@ apps/web/e2e/application-board.spec.ts
   folder, and check that a Refresh shows a note that the repo got after the first load.
 - The browser test of "The app never changes the vault" compares a hash of the fixture vault before and
   after it uses each feature.
+
+## The services of the browser tests
+
+The browser tests never read or change an app that already runs. `playwright.config.ts` starts
+their own Web, API and Postgres for each run. `apps/web/e2e/services.mjs` holds the ports, the
+addresses and the database commands. A test takes them from there and does not name a port itself.
+[Local development](development.md#browser-tests) has the ports.
+
+- `apps/web/e2e/start-database.mjs` runs first. It stops the run if a port is taken. Then it starts
+  an empty Postgres from `compose.dev.yaml`, in the Compose project `job-search-app-e2e`.
+- `own-services.spec.ts` covers this setup, not a criterion. It runs before all other tests. It
+  writes a company in the database of the tests and reads it through Web. If that fails, no other
+  test runs.
 
 ## The fixture vault
 

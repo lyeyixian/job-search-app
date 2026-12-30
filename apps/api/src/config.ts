@@ -9,7 +9,7 @@ if (process.env.NODE_ENV !== "production" && existsSync(".env.local")) {
 
 const fixtureVault = fileURLToPath(new URL("../../../fixtures/vault", import.meta.url));
 
-// The Postgres of `compose.dev.yaml`. Only for development and the browser tests.
+// The Postgres of `compose.dev.yaml`. Only for development. The browser tests set DATABASE_URL.
 const devDatabase = "postgres://job_search:job_search@localhost:5432/job_search";
 
 export const config = {
