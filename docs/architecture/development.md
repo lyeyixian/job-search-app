@@ -13,6 +13,8 @@ Both services run on your machine with hot reload. Postgres runs in Docker. See
 4. Open `http://localhost:3000`.
 
 `pnpm dev` starts Postgres from `compose.dev.yaml` first, on port 5432 of this machine only.
+The Compose project of this database is `job-search-app-dev` in every folder, so it is not part of
+the app of `docker compose up`. All clones on one machine use this one database.
 Web listens on port 3000 and the API on port 3001. The API docs page is at
 `http://localhost:3000/api/docs`.
 
@@ -27,6 +29,19 @@ claude mcp add --transport http job-search-local http://localhost:3000/api/mcp
 
 The app has no worker. Agent work runs in Claude Code, on the home server through Infinitary or
 on your Mac ([ADR-0037](../adr/0037-agent-work-runs-on-a-schedule-on-the-home-server.md)).
+
+## A database from before the project name
+
+The development database once had the name of its folder. Its volume is `<folder>_dev-db-data`.
+`pnpm dev` does not use it now, and no command on this page deletes it. To list these volumes,
+run `docker volume ls --filter name=dev-db-data`.
+
+If `pnpm dev` says that port 5432 is already allocated, the old container can still run. Stop it
+by its volume, because its name can be the same as the name of a container of the app:
+
+```sh
+docker stop $(docker ps -q --filter volume=<folder>_dev-db-data)
+```
 
 ## Use your real vault
 
@@ -55,7 +70,7 @@ as it is. To stop the pull, point `VAULT_PATH` at a folder with no git remote.
 | `pnpm dev` | Starts Postgres, then the API and Web with hot reload |
 | `pnpm test` | Runs the unit tests and the API tests. Testcontainers starts Postgres in Docker. |
 | `pnpm --filter @job-search/api db:generate` | Writes a SQL migration in `apps/api/drizzle/` for a change to `src/db/schema.ts` |
-| `docker compose -f compose.dev.yaml down -v` | Stops the development Postgres and deletes its data |
+| `docker compose -f compose.dev.yaml down -v` | Stops the development Postgres and deletes its data, in the project `job-search-app-dev` only |
 | `pnpm e2e` | Starts Web, the API and an empty Postgres on ports of their own, and runs the browser tests |
 | `pnpm openapi` | Writes `docs/api/openapi.json` and the Web types again |
 | `pnpm lint` | Runs Biome and the type check |
