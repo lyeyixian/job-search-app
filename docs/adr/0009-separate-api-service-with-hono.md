@@ -28,6 +28,6 @@ Each runs in its own container.
   Next.js. The rule that Next.js must not cache a page across a Refresh still holds.
 - The API returns a note body as markdown with a table of its resolved links. Web renders it.
 - Only Web has a port on the host. Web forwards `/api/*` from the browser to the API.
-- The skills run in Claude Code on the Mac, not in the API. See [ADR-0035](0035-agent-work-runs-in-claude-code-on-the-mac.md).
+- The skills run in Claude Code, not in the API. See [ADR-0037](0037-agent-work-runs-on-a-schedule-on-the-home-server.md).
 - FastAPI was the recommended option, for its built-in OpenAPI and its fit with Python tools.
   One language was preferred.

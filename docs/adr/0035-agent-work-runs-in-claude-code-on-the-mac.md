@@ -1,6 +1,6 @@
 # ADR-0035: Agent work runs in Claude Code on the Mac
 
-**Status:** Accepted (2026-12-09)
+**Status:** Superseded by [ADR-0037](0037-agent-work-runs-on-a-schedule-on-the-home-server.md) (2026-12-30)
 
 ## Context
 
