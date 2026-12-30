@@ -116,7 +116,7 @@ next, and you change the status of an application from its card.
 
 - All the applications, about 40, have the status `analyzed` today. The first column is long until you start
   to apply.
-- You change a status in the app or through Claude Code on your Mac. After the app has an
+- You change a status in the app or through Claude Code. After the app has an
   application, a change to the status in `posting.md` does nothing.
 - On a phone you use the status menu. A drag across columns that you swipe to is hard to do.
 

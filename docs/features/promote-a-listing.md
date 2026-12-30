@@ -1,6 +1,6 @@
 # Promote a listing
 
-You promote a listing to an application in Claude Code on your Mac. The page of the listing gives
+You promote a listing to an application in Claude Code. The page of the listing gives
 you the command to run. You can promote a listing with any triage, so you can also apply to a
 listing that the scan rejected, for example as practice.
 
@@ -36,7 +36,7 @@ listing that the scan rejected, for example as practice.
 
 ### 4. Find the new application
 
-- **Given** I ran the promote command of a listing in Claude Code on my Mac, and it ended
+- **Given** I ran the promote command of a listing in Claude Code, and it ended
 - **When** I open the board
 - **Then** I see the new application as a card in the `analyzed` column
 - **And** its application page shows the full fit analysis
@@ -58,9 +58,9 @@ listing that the scan rejected, for example as practice.
 
 ## Decisions
 
-- **The fit analysis runs in Claude Code on your Mac.** It uses your subscription. You rejected a
-  fit analysis in the app with an API key, which cost about $1.50 for each listing. You chose this
-  on 9 December 2026.
+- **The fit analysis runs in Claude Code.** It uses your subscription, on your Mac or through
+  Infinitary on the home server ([ADR-0037](../adr/0037-agent-work-runs-on-a-schedule-on-the-home-server.md)). You rejected a fit analysis in the app with an
+  API key, which cost about $1.50 for each listing. You chose this on 9 December 2026.
 - **The command is on the page of the listing.** You asked for the action on that page on 9
   December 2026.
 - **The triage does not limit the action.** You want to apply to a rejected listing as practice,

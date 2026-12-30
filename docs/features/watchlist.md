@@ -66,6 +66,6 @@ A scan also saves what it learns about a job board, and you see that in the same
 - **The modes are `Scan` and `Don't scan`.** You found `watch` unclear. You chose `Don't scan` on
   8 December 2026.
 - **The app owns the watchlist.** A scan saves what it learns about a job board, and you edit the
-  rest in the app or through Claude Code on your Mac. Obsidian no longer shows it. You rejected a
+  rest in the app or through Claude Code. Obsidian no longer shows it. You rejected a
   scan that only reports what it learned, and a scan that changes the vault. You chose this on
   8 December 2026.
