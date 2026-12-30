@@ -1,12 +1,10 @@
-import { execFileSync } from "node:child_process";
-import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { API_URL, psql } from "./services.mjs";
 
 // One test for each criterion of docs/features/watchlist.md, with the same name. They change the
-// database of the dev API, so the "writes" projects run them one at a time after all other tests.
+// database of the tests, so the "writes" projects run them one at a time after all other tests.
 // Each test puts the watchlist back.
 
-const API = "http://localhost:3001/api";
 const KESTREL = {
   board: "https://example.com/kestrel-pay/jobs",
   recipe: "`location=Singapore`",
@@ -19,31 +17,17 @@ const KESTREL = {
 };
 // A company that a test adds has a name that starts with this, so that the cleanup finds it.
 const ADDED = "E2E Added";
-// Playwright runs in apps/web.
-const composeFile = join(process.cwd(), "../../compose.dev.yaml");
 
 test.describe.configure({ mode: "serial" });
 
 test.afterEach(async ({ request }) => {
-  expect((await request.put(`${API}/companies/kestrel-pay/watchlist`, { data: KESTREL })).ok()).toBe(true);
+  expect((await request.put(`${API_URL}/api/companies/kestrel-pay/watchlist`, { data: KESTREL })).ok()).toBe(true);
 });
 
 test.afterAll(async ({ request }) => {
   // The app cannot remove a company, so the cleanup removes it in the database and loads again.
-  execFileSync("docker", [
-    "compose",
-    "-f",
-    composeFile,
-    "exec",
-    "-T",
-    "db",
-    "psql",
-    "-U",
-    "job_search",
-    "-c",
-    "DELETE FROM companies WHERE slug LIKE 'e2e-added%'",
-  ]);
-  expect((await request.post(`${API}/refresh`)).ok()).toBe(true);
+  psql("DELETE FROM companies WHERE slug LIKE 'e2e-added%'");
+  expect((await request.post(`${API_URL}/api/refresh`)).ok()).toBe(true);
 });
 
 const form = (page: Page) => page.getByTestId("watchlist-form");
@@ -132,7 +116,7 @@ test("watchlist 5: a company that is already on the watchlist", async ({ page })
 
 test("watchlist 6: see what a scan learned about a job board", async ({ page, request }) => {
   // A scan saves what it learns through the MCP tool `update_watchlist`.
-  const response = await request.post(`${API}/mcp`, {
+  const response = await request.post(`${API_URL}/api/mcp`, {
     headers: { Accept: "application/json, text/event-stream" },
     data: {
       jsonrpc: "2.0",

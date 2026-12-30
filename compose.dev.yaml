@@ -1,5 +1,7 @@
 # Postgres for `pnpm dev` and the browser tests. `pnpm --filter @job-search/api dev` starts it.
 # The port is on this machine only. The data is thrown away with `docker compose -f compose.dev.yaml down -v`.
+# The browser tests start their own copy, with a different project name and DEV_DB_PORT.
+# See apps/web/e2e/services.mjs.
 services:
   db:
     image: pgvector/pgvector:pg18
@@ -8,7 +10,7 @@ services:
       POSTGRES_DB: job_search
       POSTGRES_PASSWORD: job_search
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${DEV_DB_PORT:-5432}:5432"
     volumes:
       - dev-db-data:/var/lib/postgresql
     healthcheck:

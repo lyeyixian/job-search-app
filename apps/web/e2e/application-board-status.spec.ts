@@ -1,10 +1,10 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { API_URL } from "./services.mjs";
 
 // The criteria of docs/features/application-board.md that change a status, one test each, with
-// the same name. They change the database of the dev API, so the "writes" projects run them one
+// the same name. They change the database of the tests, so the "writes" projects run them one
 // at a time after all other tests, and each test puts the status back.
 
-const API = "http://localhost:3001/api";
 const SLUG = "example-co-platform-engineer"; // `analyzed` in the fixture vault
 
 const column = (page: Page, status: string) => page.getByTestId(`column-${status}`);
@@ -16,7 +16,7 @@ const statusMenu = (page: Page, slug: string) =>
 test.describe.configure({ mode: "serial" });
 
 test.afterEach(async ({ request }) => {
-  const response = await request.put(`${API}/applications/${SLUG}/status`, { data: { status: "analyzed" } });
+  const response = await request.put(`${API_URL}/api/applications/${SLUG}/status`, { data: { status: "analyzed" } });
   expect(response.ok()).toBe(true);
 });
 
