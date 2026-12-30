@@ -70,6 +70,14 @@ test("application-board 13: see a card move", async ({ page, isMobile }) => {
   await page.goto("/applications");
   const boardCard = page.locator(`[data-testid="board-card"][data-slug="${SLUG}"]`);
   const moving = () => boardCard.evaluate((element) => element.getAnimations().length > 0);
+  // Call this before the change. It looks at each frame, because the card moves for only 320 ms and
+  // `expect.poll` waits longer than that between two looks.
+  const seeMove = () =>
+    page.waitForFunction(
+      (slug) => document.querySelector(`[data-testid="board-card"][data-slug="${slug}"]`)?.getAnimations().length,
+      SLUG,
+      { timeout: 10_000 },
+    );
   // The drag events need React to be listening.
   await expect
     .poll(() => boardCard.evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps"))))
@@ -84,13 +92,15 @@ test("application-board 13: see a card move", async ({ page, isMobile }) => {
     await expect(column(page, "applied")).toHaveAttribute("data-drop-target", "");
     await expect(boardCard).toHaveCSS("opacity", "0.4");
 
+    const move = seeMove();
     await column(page, "applied").dispatchEvent("drop", { dataTransfer: transfer });
-    await expect.poll(moving).toBe(true);
+    await move;
     await expect(card(column(page, "applied"), SLUG)).toBeVisible();
     await expect(column(page, "applied")).not.toHaveAttribute("data-drop-target");
   } else {
+    const move = seeMove();
     await statusMenu(page, SLUG).selectOption("applied");
-    await expect.poll(moving).toBe(true);
+    await move;
     await expect(card(column(page, "applied"), SLUG)).toBeVisible();
   }
 
