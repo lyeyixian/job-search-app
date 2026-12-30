@@ -56,7 +56,7 @@ as it is. To stop the pull, point `VAULT_PATH` at a folder with no git remote.
 | `pnpm test` | Runs the unit tests and the API tests. Testcontainers starts Postgres in Docker. |
 | `pnpm --filter @job-search/api db:generate` | Writes a SQL migration in `apps/api/drizzle/` for a change to `src/db/schema.ts` |
 | `docker compose -f compose.dev.yaml down -v` | Stops the development Postgres and deletes its data |
-| `pnpm e2e` | Runs the browser tests |
+| `pnpm e2e` | Starts Web, the API and an empty Postgres on ports of their own, and runs the browser tests |
 | `pnpm openapi` | Writes `docs/api/openapi.json` and the Web types again |
 | `pnpm lint` | Runs Biome and the type check |
 | `pnpm format` | Lets Biome fix the format and the import order |
@@ -65,9 +65,22 @@ as it is. To stop the pull, point `VAULT_PATH` at a folder with no git remote.
 
 ## Browser tests
 
-`pnpm e2e` starts both services if they do not run.
 Before the first run, install the browser
-with `pnpm --filter @job-search/web exec playwright install chromium`.
+with `pnpm --filter @job-search/web exec playwright install chromium`. Docker must run.
+
+`pnpm e2e` always starts its own services, and stops them at the end. It does not use an app that
+already runs, so you can run it beside the app of `docker compose up`.
+
+| Service | Port | Data |
+|---|---|---|
+| Web | 3100 | The API on port 3101 |
+| API | 3101 | `fixtures/vault/`, also if `apps/api/.env.local` names a different vault |
+| Postgres | 3102 | An empty database. The run removes it at the end. |
+
+- If one of these ports is taken, the run stops before the first test. The message names the port.
+- Two runs at the same time are not possible on one machine, because they use the same ports.
+- Stop `pnpm dev` first if it runs in the same folder. Next.js permits one development server for
+  each folder.
 
 ## Rules
 
