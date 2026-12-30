@@ -32,7 +32,7 @@ copy on each load stops for this data. The watchlist moves to the database too
   `posting.md`, so `/fit` and `/resume` do not change.
 - `/scan` changes in the vault repo. Claude sessions in the cloud can no longer scan, because they
   cannot reach the server ([ADR-0021](0021-jobs-start-from-the-app-or-the-mac.md)).
-- A board that needs a browser is scanned from Claude Code on the Mac, which has Chrome.
+- A board that needs a browser is scanned with the browser of Infinitary. See [ADR-0037](0037-agent-work-runs-on-a-schedule-on-the-home-server.md).
 - Obsidian no longer shows the listings or their triage.
 - The files lost because the owner wants the database to own the data. The listing records moved
   too, so that a scan has one place to write.

@@ -39,4 +39,5 @@ file that replaces it.
 | [0032](0032-the-database-owns-the-watchlist.md) | The database owns the watchlist | Accepted |
 | [0033](0033-the-worker-reads-the-vault-clone-of-the-api.md) | The worker reads the vault clone of the API | Superseded by [0035](0035-agent-work-runs-in-claude-code-on-the-mac.md) |
 | [0034](0034-the-database-owns-the-application.md) | The database owns the application | Accepted |
-| [0035](0035-agent-work-runs-in-claude-code-on-the-mac.md) | Agent work runs in Claude Code on the Mac | Accepted |
+| [0035](0035-agent-work-runs-in-claude-code-on-the-mac.md) | Agent work runs in Claude Code on the Mac | Superseded by [0037](0037-agent-work-runs-on-a-schedule-on-the-home-server.md) |
+| [0037](0037-agent-work-runs-on-a-schedule-on-the-home-server.md) | Agent work runs on a schedule on the home server | Accepted |

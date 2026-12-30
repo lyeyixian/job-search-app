@@ -14,8 +14,8 @@ the app or the owner's Mac; Tailscale Funnel exposes the job endpoint with a bea
 
 ## Decision
 
-A job starts from the app or from Claude Code on the owner's Mac, which calls the API over the
-tailnet. Cloud sessions do not reach the home server.
+A job starts from the home server or from Claude Code on the owner's Mac, as
+[ADR-0037](0037-agent-work-runs-on-a-schedule-on-the-home-server.md) says. Cloud sessions do not reach the home server.
 
 ## Consequences
 
@@ -25,5 +25,5 @@ tailnet. Cloud sessions do not reach the home server.
   `/resume` or `/scan`.
 - The Mac does not connect to Postgres. It starts a job through the API, like the app does.
   [ADR-0035](0035-agent-work-runs-in-claude-code-on-the-mac.md) removes the jobs: the app starts no
-  agent work, and Claude Code on the Mac saves through the MCP tools.
+  agent work, and the agents save through the MCP tools.
 - Funnel lost because it puts part of an app with no sign-in on the internet.
