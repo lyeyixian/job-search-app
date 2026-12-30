@@ -2,6 +2,11 @@
 # The port is on this machine only. The data is thrown away with `docker compose -f compose.dev.yaml down -v`.
 # The browser tests start their own copy, with a different project name and DEV_DB_PORT.
 # See apps/web/e2e/services.mjs.
+
+# Without a name, Compose names the project after the folder. A clone in a folder with the name of a
+# running app's folder then replaces that app's database container with this one.
+name: job-search-app-dev
+
 services:
   db:
     image: pgvector/pgvector:pg18
