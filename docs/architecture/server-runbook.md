@@ -163,6 +163,9 @@ Make sure that other devices cannot open the app.
 
 ## Connect Claude Code on the Mac
 
+This section sets up Claude Code on the Mac. Agent work on the home server runs in Infinitary, as
+[ADR-0037](../adr/0037-agent-work-runs-on-a-schedule-on-the-home-server.md) says.
+
 The MCP server is at `/api/mcp` of the tailnet address. Run this one time on the Mac, which must
 be on the tailnet.
 

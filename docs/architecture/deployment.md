@@ -72,9 +72,9 @@ The three containers share a private Docker network. Web calls the API by its se
 the API calls the database by its service name. The API and the database have no port on the
 host. None has a route from the tailnet, except the API through Web.
 
-The app runs no agent. Claude Code on the Mac of the owner calls the MCP tools of the API through
-the tailnet address of Web
-([ADR-0035](../adr/0035-agent-work-runs-in-claude-code-on-the-mac.md)).
+The app runs no agent. Claude Code, run by Infinitary on the home server or on the owner's Mac,
+calls the MCP tools of the API through the tailnet address of Web
+([ADR-0037](../adr/0037-agent-work-runs-on-a-schedule-on-the-home-server.md)).
 
 ## Sequence: a release
 

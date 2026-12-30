@@ -10,7 +10,7 @@ Which parts make up the API, and which part may call which?
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, sans-serif","fontSize":"14px","lineColor":"#8b949e","clusterBkg":"#161b22","clusterBorder":"#30363d","edgeLabelBackground":"#0d1117","primaryTextColor":"#e6edf3","titleColor":"#e6edf3"},"flowchart":{"curve":"linear","nodeSpacing":40,"rankSpacing":50}}}%%
 flowchart TB
     web["<b>Web</b><br/>[Container: Next.js]<br/><small>Renders pages</small>"]:::container
-    claude["<b>Claude Code</b><br/>[External: owner's Mac]<br/><small>Calls the MCP tools</small>"]:::external
+    claude["<b>Claude Code</b><br/>[External: home server, Mac]<br/><small>Calls the MCP tools</small>"]:::external
 
     subgraph api["API"]
         mcp["<b>MCP server</b><br/>[Component: MCP SDK]<br/><small>Task-shaped tools</small>"]:::component
@@ -355,9 +355,9 @@ sequenceDiagram
 The MCP tool `set_application_status` runs the same steps from the service layer on. Its answer
 is the application with the new status, or a tool error with the problem code.
 
-## Sequence: a scan from the Mac
+## Sequence: a scan in Claude Code
 
-What happens when the person runs `/scan <company>` in Claude Code on the Mac?
+What happens when `/scan <company>` runs in Claude Code, by hand or on a schedule?
 
 ```mermaid
 sequenceDiagram
@@ -369,7 +369,7 @@ sequenceDiagram
     participant S as Service layer
     participant DB as Database
 
-    User->>C: runs /scan with the slug of a company
+    User->>C: runs /scan with the slug of a company, or a schedule does
     C->>M: calls get_watchlist and get_company_listings
     M->>S: reads the market scan
     S-->>C: the job board and the known listings
@@ -384,7 +384,7 @@ sequenceDiagram
 
 The page of the company shows the new listings after a reload. `/fit --listing` runs the same
 way: it calls `get_listing`, then `save_application` one time. There is no queue and no live
-update in the app ([ADR-0035](../adr/0035-agent-work-runs-in-claude-code-on-the-mac.md)).
+update in the app ([ADR-0037](../adr/0037-agent-work-runs-on-a-schedule-on-the-home-server.md)).
 
 ## Data: what the index holds
 
