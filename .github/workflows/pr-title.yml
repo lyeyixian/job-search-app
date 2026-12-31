@@ -1,6 +1,7 @@
 name: Pull request title
 
-# A squash merge puts the pull request title on main, so the title must be a Conventional Commit.
+# This repo merges by rebase, so the pull request title does not reach main. The check keeps titles
+# in the Conventional Commit form that AGENTS.md asks for.
 # This is a separate workflow because it also runs when the title changes.
 on:
   pull_request:
