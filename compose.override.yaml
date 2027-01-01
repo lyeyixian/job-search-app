@@ -1,0 +1,19 @@
+# The image check: what `docker compose up --build` changes in a clone of this repo.
+# Compose reads this file after compose.yaml by itself. Do not copy it to the server, which runs
+# compose.yaml alone. See docs/architecture/development.md.
+
+# Without a name, Compose names the project after the folder. In a folder with the name of a running
+# app's folder, the check then replaces that app's containers and opens its database.
+name: job-search-app-check
+
+services:
+  api:
+    # Not the image name of compose.yaml. A build under that name replaces the image of a running
+    # app, which then starts the build at its next `docker compose up`.
+    image: job-search-app-check-api
+
+  web:
+    image: job-search-app-check-web
+    # `!override`, because Compose adds the ports of two files together, and a running app has 3000.
+    ports: !override
+      - "127.0.0.1:${WEB_PORT:-3200}:3000"

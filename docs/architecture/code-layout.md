@@ -26,7 +26,8 @@ Where each part of the code lives, and which folder may import which. See
 │   ├── api/openapi.json     generated, never edited by hand
 │   ├── architecture/        this folder
 │   └── features/            the feature spec
-├── compose.yaml             Web, the API and Postgres, for the server and for local runs
+├── compose.yaml             Web, the API and Postgres, for the server and for a check of the images
+├── compose.override.yaml    what the check of the images changes in compose.yaml
 └── compose.dev.yaml         Postgres for pnpm dev and the browser tests
 ```
 

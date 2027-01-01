@@ -14,7 +14,7 @@ Both services run on your machine with hot reload. Postgres runs in Docker. See
 
 `pnpm dev` starts Postgres from `compose.dev.yaml` first, on port 5432 of this machine only.
 The Compose project of this database is `job-search-app-dev` in every folder, so it is not part of
-the app of `docker compose up`. All clones on one machine use this one database.
+a running app. All clones on one machine use this one database.
 Web listens on port 3000 and the API on port 3001. The API docs page is at
 `http://localhost:3000/api/docs`.
 
@@ -76,7 +76,25 @@ as it is. To stop the pull, point `VAULT_PATH` at a folder with no git remote.
 | `pnpm lint` | Runs Biome and the type check |
 | `pnpm format` | Lets Biome fix the format and the import order |
 | `pnpm docs:check` | Checks the links between docs and parses each Mermaid diagram |
-| `docker compose up --build` | Builds and runs the two images and Postgres as the server runs them |
+| `docker compose up --build` | Builds and runs the two images and Postgres as the server runs them, on port 3200. See [Check the images](#check-the-images). |
+
+## Check the images
+
+Use this to check the two images before a release. Do not use it for daily work.
+
+1. Run `docker compose up --build` in the root of the repo.
+2. Open `http://localhost:3200`. The app shows the made-up vault in `fixtures/vault/`.
+3. Press Ctrl+C to stop the check.
+4. Run `docker compose -p job-search-app-check down -v` to remove its containers and its data.
+
+Compose reads `compose.yaml`, which is the file of the server, and then `compose.override.yaml`. The
+second file gives the check a project, image names and a port of its own in every folder. Thus you
+can run these commands on the machine that runs the app.
+
+- Do not add `-f compose.yaml`. Compose then ignores `compose.override.yaml`, and in a folder named
+  `job-search-app` the command replaces the containers of a running app.
+- Do not copy `compose.override.yaml` to the server.
+- All clones on one machine share the project `job-search-app-check`. Run one check at a time.
 
 ## Browser tests
 
@@ -84,7 +102,7 @@ Before the first run, install the browser
 with `pnpm --filter @job-search/web exec playwright install chromium`. Docker must run.
 
 `pnpm e2e` always starts its own services, and stops them at the end. It does not use an app that
-already runs, so you can run it beside the app of `docker compose up`.
+already runs, so you can run it beside a running app.
 
 | Service | Port | Data |
 |---|---|---|
@@ -94,11 +112,11 @@ already runs, so you can run it beside the app of `docker compose up`.
 
 - If one of these ports is taken, the run stops before the first test. The message names the port.
 - Two runs at the same time are not possible on one machine, because they use the same ports.
+- Do not start or stop a container during the run, for example for a check of the images. Chromium
+  then stops its open requests with `net::ERR_NETWORK_CHANGED`, and a test can fail.
 - Stop `pnpm dev` first if it runs in the same folder. Next.js permits one development server for
   each folder.
 
 ## Rules
 
 - Do not put real vault content in the repo. The repo is public.
-- Use `docker compose up --build` to check the images before a release. Do not use it for daily
-  work.
