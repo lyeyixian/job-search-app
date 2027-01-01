@@ -1,5 +1,23 @@
-import { describe, expect, it } from "vitest";
+import type { Processor } from "unified";
+import { describe, expect, it, vi } from "vitest";
 import { findLinks, findRevisits, parseNote } from "./parser.js";
+
+/** Records each text that the markdown parser reads. The real parser still reads it. */
+const readAsMarkdown = vi.hoisted(() => vi.fn<(text: string) => void>());
+
+vi.mock("remark-parse", async (importOriginal) => {
+  const real = await importOriginal<typeof import("remark-parse")>();
+  return {
+    default: function (this: Processor) {
+      real.default.call(this as never, undefined as never);
+      const parse = this.parser as (...args: unknown[]) => unknown;
+      this.parser = ((text: string, ...rest: unknown[]) => {
+        readAsMarkdown(text);
+        return parse(text, ...rest);
+      }) as never;
+    },
+  };
+});
 
 describe("parseNote", () => {
   it("splits the frontmatter from the body", () => {
@@ -28,6 +46,25 @@ describe("findLinks", () => {
 
   it("skips a wikilink in code", () => {
     expect(findLinks("Write `[[slug]]` to link.\n\n```\n[[other]]\n```\n")).toEqual([]);
+  });
+
+  // A save builds each stored text again, and this read blocked the API for seconds (JOSA-15).
+  it("does not read a text with no link as markdown", () => {
+    const listing = "## About the role\n\nYou build APIs [remote] with [our team](https://example.com/team).\n";
+
+    expect(findLinks(listing)).toEqual([]);
+    expect(readAsMarkdown).not.toHaveBeenCalledWith(listing);
+  });
+
+  // A save must give the same links as a full read of the text: markdown can write "[" in other ways.
+  it.each([
+    String.raw`\[\[example-story]]`,
+    String.raw`[\[example-story]]`,
+    "&#91;&#91;example-story]]",
+    "[&#x5B;example-story]]",
+    "&lbrack;&lsqb;example-story]]",
+  ])("finds the link that markdown reads in %s", (body) => {
+    expect(findLinks(body)).toEqual([{ target: "example-story", anchor: null }]);
   });
 });
 
