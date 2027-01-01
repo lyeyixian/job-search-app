@@ -53,9 +53,13 @@ export function findRevisits(frontmatter: string): Revisit[] {
 
 const WIKILINK = /\[\[([^\]|#]+)(?:#([^\]|]+))?(?:\|[^\]]*)?\]\]/g;
 const processor = unified().use(remarkParse);
+// Two "[" in a row as markdown reads them: also `\[`, or a character reference for either one. A text
+// without them can have no wikilink, and the markdown parse is slow enough to block the API on a save.
+const MAY_HOLD_LINK = /\[\\?\[|&(#0*91|#x0*5b|lsqb|lbrack);/i;
 
 /** Finds the wikilinks in a note body. Skips code blocks and inline code. */
 export function findLinks(body: string): NoteLink[] {
+  if (!MAY_HOLD_LINK.test(body)) return [];
   const tree = processor.parse(body) as Root;
   const links: NoteLink[] = [];
   visit(tree, "text", (node) => {
